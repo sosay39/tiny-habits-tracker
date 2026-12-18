@@ -1,0 +1,3354 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tiny Habits 実践トラッカー v7.1</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --ink: #0f172a;
+      --ink2: #334155;
+      --mute: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --teal: #0f766e;
+      --teal-hover: #115e59;
+      --teal-soft: #f0fdfa;
+      --teal-border: #99f6e4;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #be123c;
+      --rose-soft: #fff1f2;
+      --indigo: #3730a3;
+      --indigo-soft: #eef2ff;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 16px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); border: 0;
+    }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; padding: 0; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, label:focus-within, summary:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.97) translateY(3px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes shinePulse {
+      0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.35); }
+      100% { box-shadow: 0 0 0 12px rgba(15, 118, 110, 0); }
+    }
+    .pulse-once { animation: shinePulse 0.65s ease-out; }
+
+    /* Top Alert */
+    .top-alert {
+      background: var(--amber-soft);
+      border-bottom: 1px solid var(--amber-border);
+      color: #78350f;
+      padding: 10px 16px;
+      font-size: 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .top-alert button {
+      background: #78350f;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 36px;
+    }
+
+    /* Header */
+    header { background: var(--surface); border-bottom: 1px solid var(--border); }
+    .container { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+    .header-inner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--teal); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+    .header-meta { margin: 1px 0 0; font-size: 12px; color: var(--mute); }
+    .header-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px; border-radius: 10px; font-size: 13px;
+      background: var(--surface-muted); color: var(--ink);
+    }
+    .pill.teal { background: var(--teal-soft); color: var(--teal-hover); border: 1px solid var(--teal-border); }
+    .pill.all-done { background: var(--teal); color: #fff; border: 1px solid var(--teal); }
+    .sound-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      min-width: 40px; min-height: 38px; padding: 5px 9px; border-radius: 10px;
+      font-size: 12px; font-weight: 600; background: var(--surface); color: var(--mute);
+      border: 1px solid var(--border);
+    }
+    .sound-btn[aria-pressed="true"] {
+      background: var(--teal-soft); color: var(--teal-hover); border-color: var(--teal-border);
+    }
+
+    /* Main & 4 Tabs */
+    main { padding: 14px 0 64px; }
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px;
+    }
+    .tab-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 40px; padding: 6px 11px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; background: var(--surface); color: var(--ink2);
+      border: 1px solid var(--border); transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn:hover { background: var(--surface-muted); }
+    .tab-btn[aria-selected="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .badge-count {
+      background: rgba(15, 23, 42, 0.1); padding: 1px 6px; border-radius: 999px; font-size: 11.5px;
+    }
+    .tab-btn[aria-selected="true"] .badge-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+    /* Banners */
+    .banner-box {
+      border-radius: var(--radius); padding: 12px 15px; margin-bottom: 12px;
+      font-size: 13.5px; animation: popIn 0.2s ease-out;
+    }
+    .banner-teal { background: var(--teal-soft); border: 1px solid var(--teal-border); color: #134e4a; }
+    .banner-amber { background: var(--amber-soft); border: 1px solid var(--amber-border); color: #78350f; }
+    .banner-celebrate { background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%); color: #fff; border: none; box-shadow: var(--shadow-sm); }
+    .banner-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .step-mini { background: rgba(255,255,255,0.88); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; }
+
+    /* Cards & Toolbar */
+    .card-list { display: flex; flex-direction: column; gap: 12px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm);
+    }
+    .card.is-done { border-color: var(--teal-border); background: #f7fefc; padding: 12px 16px; }
+    .card.is-paused { background: var(--surface-muted); opacity: 0.88; }
+
+    .toolbar-shell {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 12px; box-shadow: var(--shadow-sm);
+    }
+    .toolbar-shell details > summary::before { content: '▸'; font-size: 12px; color: var(--mute); }
+    .toolbar-shell details[open] > summary::before { content: '▾'; }
+    .toolbar-inner {
+      padding: 12px 14px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .tool-label { font-size: 12.5px; font-weight: 700; color: var(--mute); min-width: 60px; }
+    .tool-right { margin-left: auto; }
+    .filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-btn {
+      min-height: 36px; padding: 4px 10px; border-radius: 10px;
+      font-size: 13px; font-weight: 600; background: var(--surface); color: var(--ink2);
+      border: 1px solid var(--border);
+    }
+    .filter-btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .filter-btn .count { font-weight: 500; opacity: 0.72; margin-left: 4px; font-size: 12px; }
+    .filter-count-badge { background: var(--teal); color: #fff; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+    .checkbox-label {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 36px;
+      font-size: 13px; font-weight: 500; color: var(--ink2); cursor: pointer;
+    }
+    .checkbox-label input { width: 18px; height: 18px; accent-color: var(--teal); flex-shrink: 0; }
+
+    .result-summary {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 4px 10px; font-size: 13px; color: var(--mute); margin-bottom: 10px;
+    }
+    .result-summary-actions { display: flex; flex-wrap: wrap; gap: 2px; }
+    .result-summary-actions .btn-ghost { min-height: 36px; padding: 4px 10px; }
+
+    /* Groups */
+    .card-list.grouped { gap: 16px; }
+    .group-head {
+      width: 100%; display: flex; align-items: center; gap: 8px; min-height: 44px;
+      padding: 6px 12px; border-radius: 10px; text-align: left;
+      background: var(--surface-muted); border: 1px solid var(--border);
+    }
+    .group-head:hover { background: #e8eef5; }
+    .group-head.all-done { background: var(--teal-soft); border-color: var(--teal-border); }
+    .group-title { font-weight: 700; font-size: 15px; }
+    .group-count { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; }
+    .group-head.all-done .group-count { color: var(--teal-hover); font-weight: 700; }
+    .group-bar { flex: 1; max-width: 140px; height: 6px; margin-left: auto; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .group-bar > span { display: block; height: 100%; background: var(--teal); transition: width 0.25s ease; }
+    .group-body { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+    .group-chev { display: inline-flex; color: var(--mute); }
+
+    /* Tags */
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .tag {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+      font-size: 12px; font-weight: 600; background: var(--surface-muted); color: var(--ink2);
+    }
+    .tag.teal { background: var(--teal-soft); color: var(--teal-hover); }
+    .tag.indigo { background: var(--indigo-soft); color: var(--indigo); }
+    .tag.amber { background: var(--amber-soft); color: var(--amber); }
+    .tag.cat-c0 { background: #ecfeff; color: #155e75; }
+    .tag.cat-c1 { background: #f5f3ff; color: #5b21b6; }
+    .tag.cat-c2 { background: #fff7ed; color: #9a3412; }
+    .tag.cat-c3 { background: #f0fdf4; color: #166534; }
+    .tag.cat-c4 { background: #fdf2f8; color: #9d174d; }
+    .tag.cat-c5 { background: #f1f5f9; color: #334155; }
+    .cat-dot { width: 14px; height: 14px; border-radius: 999px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.15); }
+    .cat-dot.cat-c0 { background: #22d3ee; } .cat-dot.cat-c1 { background: #a78bfa; }
+    .cat-dot.cat-c2 { background: #fb923c; } .cat-dot.cat-c3 { background: #4ade80; }
+    .cat-dot.cat-c4 { background: #f472b6; } .cat-dot.cat-c5 { background: #94a3b8; }
+
+    .recipe-text { margin: 0; font-size: 15.5px; line-height: 1.6; color: var(--ink); }
+    .recipe-anchor { font-weight: 700; color: var(--teal-hover); }
+    .recipe-behavior { font-weight: 700; text-decoration: underline; text-decoration-color: #14b8a6; text-underline-offset: 4px; }
+    .recipe-celebration { font-weight: 700; color: var(--teal); }
+    .recipe-purpose { margin: 6px 0 0; font-size: 12.5px; color: var(--mute); }
+
+    .mini-progress { margin-top: 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--mute); }
+    .mini-track { flex: 1; max-width: 180px; height: 5px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; }
+    .mini-fill { height: 100%; background: var(--teal); border-radius: 999px; transition: width 0.3s ease; }
+
+    .card-actions-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 12px;
+    }
+    .action-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .done-compact-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .done-compact-main { display: flex; align-items: center; gap: 10px; min-width: 180px; flex: 1; }
+    .done-check-badge {
+      width: 28px; height: 28px; border-radius: 999px; background: var(--teal); color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .done-compact-text { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .done-compact-sub { font-size: 12.5px; color: var(--mute); margin-left: 6px; font-weight: 400; }
+
+    .card.compact { padding: 10px 14px; }
+    .compact-row { display: flex; align-items: center; gap: 12px; }
+    .check-circle {
+      width: 44px; height: 44px; border-radius: 999px;
+      border: 2px solid var(--teal); color: var(--teal); background: var(--surface);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .check-circle:hover { background: var(--teal); color: #fff; }
+    .compact-main { flex: 1; min-width: 0; }
+    .compact-title { font-size: 15px; font-weight: 700; line-height: 1.4; }
+    .compact-sub { font-size: 13px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .compact-side { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 8px 16px; border-radius: 10px;
+      font-size: 14px; font-weight: 600; transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+    .btn-primary { background: var(--teal); color: #fff; }
+    .btn-primary:hover { background: var(--teal-hover); }
+    .btn-secondary { background: var(--surface); color: var(--ink2); border: 1px solid var(--border-strong); }
+    .btn-secondary:hover { background: var(--surface-muted); }
+    .btn-ghost {
+      background: transparent; color: var(--mute); min-height: 38px;
+      padding: 6px 10px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    }
+    .btn-ghost:hover { background: var(--surface-muted); color: var(--ink); }
+    .btn-icon {
+      min-width: 40px; min-height: 40px; padding: 6px; border-radius: 10px;
+      color: var(--mute); display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-icon:hover { background: var(--surface-muted); color: var(--ink); }
+    .btn-icon:disabled { opacity: 0.35; cursor: default; }
+    .btn-icon:disabled:hover { background: transparent; }
+    .btn-danger { background: var(--rose); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-light {
+      background: #fff; color: var(--ink); min-height: 36px;
+      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    }
+
+    /* Contextual Single Banner */
+    .card-banner {
+      margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 13.5px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; animation: popIn 0.18s ease-out forwards;
+    }
+    .card-banner.praise { background: var(--teal-soft); border: 1px solid var(--teal-border); color: #134e4a; }
+    .card-banner.miss { background: var(--amber-soft); border: 1px solid var(--amber-border); color: #78350f; }
+    .card-banner.rehearse { background: var(--indigo-soft); border: 1px solid #c7d2fe; color: #1e1b4b; }
+    .card-banner .btn { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+    .shine-phrase { display: inline-block; margin-top: 3px; font-size: 14px; font-weight: 700; color: var(--teal-hover); }
+
+    /* Details Drawer */
+    .card-details { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .stat-label { font-size: 12px; color: var(--mute); }
+    .stat-val { font-size: 18px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+
+    .progress-wrap { margin-bottom: 14px; }
+    .progress-head { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink2); margin-bottom: 6px; }
+    .progress-track { height: 10px; background: var(--surface-muted); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--teal); border-radius: 999px; transition: width 0.25s ease; }
+
+    .days-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .day-cell { position: relative; }
+    .day-btn {
+      min-width: 44px; min-height: 54px; padding: 4px; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    }
+    .day-btn:hover { background: var(--surface-muted); }
+    .day-label { font-size: 12px; color: var(--mute); }
+    .day-btn.is-today .day-label { font-weight: 700; color: var(--teal-hover); }
+    .day-circle {
+      width: 30px; height: 30px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--mute);
+    }
+    .day-circle.done { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .day-circle.miss { background: var(--amber-soft); border-color: #f59e0b; color: var(--amber); }
+
+    .day-menu {
+      position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+      z-index: 40; background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 10px; box-shadow: var(--shadow-lg); padding: 6px;
+      display: flex; flex-direction: column; gap: 4px; min-width: 134px;
+    }
+    .day-menu button { min-height: 36px; padding: 6px 10px; border-radius: 6px; font-size: 13px; font-weight: 600; text-align: left; }
+    .day-menu button:hover { background: var(--surface-muted); }
+
+    .heatmap-grid { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 4px; margin-top: 6px; }
+    .heat-cell { aspect-ratio: 1; border-radius: 4px; background: var(--surface-muted); border: 1px solid var(--border); }
+    .heat-cell.done { background: var(--teal); border-color: var(--teal); }
+    .heat-cell.miss { background: #fde68a; border-color: #f59e0b; }
+
+    .detail-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+
+    /* Builder & Forms */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .builder-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 20px; }
+    .span-2 { grid-column: 1 / -1; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .field-hint { margin: 0 0 6px; font-size: 13px; color: var(--mute); }
+    .input, select.input, textarea.input {
+      width: 100%; min-height: 44px; padding: 10px 12px;
+      border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); font-size: 14px;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { min-height: 36px; padding: 6px 11px; border-radius: 8px; font-size: 13px; background: var(--surface-muted); color: var(--ink2); }
+    .chip:hover { background: var(--teal-soft); color: var(--teal-hover); }
+
+    .check-panel {
+      margin-top: 8px; padding: 10px 12px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 10px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .check-panel-title { font-size: 12.5px; font-weight: 700; color: var(--ink2); margin: 0 0 2px; }
+    .tri-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--ink2); padding: 2px 0; }
+    .tri-row select.input { width: auto; min-width: 104px; min-height: 36px; padding: 4px 8px; font-size: 13px; }
+    .check-details { margin-top: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+    .check-details > summary { cursor: pointer; padding: 8px 12px; font-size: 12.5px; font-weight: 700; color: var(--ink2); list-style: none; display: flex; align-items: center; gap: 6px; }
+    .check-details > summary::before { content: '▸'; font-size: 11px; color: var(--mute); }
+    .check-details[open] > summary::before { content: '▾'; }
+    .check-details .check-panel { margin-top: 0; border: none; border-top: 1px solid var(--border); border-radius: 0 0 10px 10px; }
+
+    .seed-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .seed-btn {
+      min-height: 36px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      background: var(--teal-soft); color: var(--teal-hover); border: 1px solid var(--teal-border);
+    }
+    .seed-btn:hover { background: var(--teal); color: #fff; }
+
+    /* Cause Diagnosis (9 causes) */
+    .cause-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+    .cause-btn {
+      min-height: 38px; padding: 6px 8px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink2); text-align: center;
+    }
+    .cause-btn[aria-pressed="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+    /* Scale Rating Buttons (1-5) */
+    .scale-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+    .scale-btn {
+      min-height: 44px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: var(--surface); font-size: 14px; font-weight: 700; color: var(--ink2);
+    }
+    .scale-btn[aria-pressed="true"] { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .scale-desc { font-size: 12px; color: var(--mute); margin: 4px 0 0; }
+
+    /* Review Charts */
+    .chart-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; margin-top: 10px;
+    }
+    .chart-title { font-size: 13px; font-weight: 700; color: var(--ink); margin: 0 0 8px; }
+
+    /* Manage */
+    .cat-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .cat-row .input { flex: 1; min-width: 0; }
+    .cat-count { font-size: 13px; color: var(--mute); white-space: nowrap; }
+    .manage-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .manage-toolbar .input { width: auto; min-width: 180px; flex: 1; }
+    .bulk-bar {
+      position: sticky; top: 8px; z-index: 20; background: var(--ink); color: #fff; border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .bulk-bar select.input { width: auto; min-height: 38px; padding: 4px 8px; font-size: 13px; color: var(--ink); }
+    .manage-row {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center;
+      padding: 8px 14px 8px 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+    }
+    .manage-row.is-selected { border-color: var(--teal); background: var(--teal-soft); }
+    .manage-row.is-paused .manage-title { color: var(--mute); }
+    .manage-check { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; cursor: pointer; }
+    .manage-check input { width: 20px; height: 20px; accent-color: var(--teal); }
+    .manage-title { font-weight: 700; font-size: 14px; }
+    .manage-sub { font-size: 12.5px; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .manage-fields { display: flex; gap: 8px; }
+    .manage-select { width: 120px; min-height: 40px; padding: 6px 8px; font-size: 13px; }
+    .manage-move { display: flex; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, 0.52);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-panel {
+      background: var(--surface); border-radius: 16px; max-width: 580px; width: 100%;
+      max-height: 92vh; overflow-y: auto; padding: 22px; box-shadow: var(--shadow-lg);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 55;
+      background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 12px;
+      font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 12px;
+      box-shadow: var(--shadow-lg); max-width: calc(100vw - 40px);
+    }
+    .toast-undo {
+      background: var(--ink2); color: #5eead4; padding: 6px 10px;
+      border-radius: 8px; font-size: 13px; font-weight: 700; min-height: 36px;
+    }
+
+    /* Segmented sub-tabs */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .seg-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 40px; padding: 6px 10px; border-radius: 9px;
+      font-size: 13px; font-weight: 600; color: var(--ink2);
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn[aria-selected="true"] {
+      background: var(--surface); color: var(--teal-hover);
+      box-shadow: var(--shadow-sm);
+    }
+    .seg-btn[aria-selected="true"] .badge-count {
+      background: var(--teal-soft); color: var(--teal-hover);
+    }
+    .anchor-hint-line {
+      margin: 6px 0 0; font-size: 12.5px; color: var(--teal-hover);
+      background: var(--teal-soft); border: 1px solid var(--teal-border);
+      border-radius: 8px; padding: 6px 10px;
+    }
+    .review-action-hint {
+      margin-top: 12px; padding: 12px 14px; border-radius: 10px;
+      background: var(--teal-soft); border: 1px solid var(--teal-border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; font-size: 13px; color: #134e4a;
+    }
+    .review-action-hint.is-amber {
+      background: var(--amber-soft); border-color: var(--amber-border); color: #78350f;
+    }
+
+    @media (max-width: 760px) {
+      .steps-grid, .stats-grid, .grid-2, .builder-grid { grid-template-columns: 1fr; }
+      .cause-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .heatmap-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+      .manage-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .manage-fields { grid-column: 2 / -1; order: 5; }
+      .manage-fields .manage-select { flex: 1; width: auto; }
+      .tool-right { margin-left: 0; }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .tab-btn { font-size: 12px; padding: 6px 4px; min-height: 40px; white-space: nowrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card-banner, .banner-box, .pulse-once { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Data / Backup Alert Banner -->
+  <div id="top-alert" class="top-alert hidden" role="alert">
+    <span id="top-alert-text"></span>
+    <button id="top-alert-action" type="button" class="hidden"></button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite" class="toast hidden">
+    <span id="toast-message"></span>
+    <button id="toast-undo-btn" type="button" class="toast-undo hidden">元に戻す</button>
+  </div>
+
+  <!-- Adjust / Review Modal (9 causes + 4 anchor types) -->
+  <div id="adjust-modal" role="dialog" aria-modal="true" aria-labelledby="adjust-modal-title" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="banner-header" style="flex-wrap:nowrap;">
+        <div>
+          <h2 id="adjust-modal-title" style="margin:0; font-size:18px;">レシピを見直す・微調整する</h2>
+          <p class="field-hint" style="margin-top:4px;">できなくても自分を責めず、「仕組み」のほうを一緒に整えます。</p>
+        </div>
+        <button id="close-adjust-x" type="button" class="btn-icon" aria-label="モーダルを閉じる"></button>
+      </div>
+
+      <div class="card" style="background:var(--bg); margin-top:12px; padding:14px;">
+        <p style="margin:0; font-size:13px; font-weight:700;">つまずいた原因（任意・選ぶと改善案が表示されます）</p>
+        <div id="adjust-cause-grid" class="cause-grid"></div>
+        <div id="cause-hint-box" class="hidden" style="margin-top:10px; background:var(--teal-soft); border:1px solid var(--teal-border); border-radius:10px; padding:12px; font-size:13px; color:#134e4a;">
+          <p id="cause-hint-text" style="margin:0; font-weight:600;"></p>
+          <p id="cause-hint-sub" style="margin:4px 0 8px; font-size:12.5px;"></p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button id="cause-adopt-btn" type="button" class="btn btn-primary btn-sm">採用する（メモに記録）</button>
+            <button id="cause-manual-btn" type="button" class="btn btn-secondary btn-sm">自分で修正する</button>
+            <button id="cause-defer-btn" type="button" class="btn-ghost" style="min-height:36px;">今回は保留する</button>
+          </div>
+        </div>
+      </div>
+
+      <form id="adjust-form" style="margin-top:14px;">
+        <input type="hidden" id="adjust-id" />
+        <input type="hidden" id="adjust-cause" />
+        <input type="hidden" id="adjust-cause-action" />
+        <div class="grid-2" style="gap:10px; margin-bottom:10px;">
+          <div class="field" style="margin:0;">
+            <label for="adjust-timing">時間帯グループ</label>
+            <select id="adjust-timing" class="input">
+              <option value="morning">朝</option>
+              <option value="daytime">日中</option>
+              <option value="night">夜</option>
+              <option value="anytime">いつでも</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="adjust-category">カテゴリ</label>
+            <select id="adjust-category" class="input"></select>
+          </div>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <label class="checkbox-label">
+            <input id="adjust-paused" type="checkbox" />
+            一時休止中（体調不良・旅行など・実行率の分母から除外）
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="adjust-purpose">習慣の目的（任意）</label>
+          <input id="adjust-purpose" type="text" placeholder="例：ランニングを無理なく再開する" class="input" />
+        </div>
+
+        <div class="field">
+          <label for="adjust-anchor-type">アンカーの種類</label>
+          <select id="adjust-anchor-type" class="input">
+            <option value="action">行動アンカー（既存の行動の直後）</option>
+            <option value="time">時間アンカー（決まった時間帯）</option>
+            <option value="situation">状況アンカー（出来事や状態のタイミング）</option>
+            <option value="location">場所アンカー（特定の場所に入った時）</option>
+          </select>
+          <p id="adjust-anchor-examples" class="field-hint" style="margin-top:4px;"></p>
+          <p id="adjust-anchor-hint" class="anchor-hint-line hidden"></p>
+        </div>
+
+        <div class="field">
+          <label for="adjust-anchor">① アンカー</label>
+          <input id="adjust-anchor" type="text" required class="input" />
+          <details class="check-details">
+            <summary>アンカーの3項目を確認する（任意）</summary>
+            <div class="check-panel">
+              <div class="tri-row"><label for="adjust-chk-anchor-freq" style="font-weight:500; margin:0;">日常生活で十分な頻度で発生するか</label><select id="adjust-chk-anchor-freq" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+              <div class="tri-row"><label for="adjust-chk-anchor-recog" style="font-weight:500; margin:0;">そのタイミングを認識しやすいか</label><select id="adjust-chk-anchor-recog" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+              <div class="tri-row"><label for="adjust-chk-anchor-env" style="font-weight:500; margin:0;">行動を実行できる環境があるか</label><select id="adjust-chk-anchor-env" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+            </div>
+          </details>
+        </div>
+        <div class="field">
+          <label for="adjust-behavior">② 行動（やる気がない日でも無理のないサイズ）</label>
+          <input id="adjust-behavior" type="text" required class="input" />
+        </div>
+        <div class="field">
+          <label for="adjust-celebration">③ 祝福（任意・空欄でも保存可）</label>
+          <input id="adjust-celebration" type="text" placeholder="例：「よし、今日もクリア！」と小さくガッツポーズする" class="input" />
+        </div>
+        <div class="field">
+          <label for="adjust-memo">常設メモ（環境づくりのコツなど）</label>
+          <input id="adjust-memo" type="text" placeholder="例：洗面所の壁を使う" class="input" />
+        </div>
+        <div class="field">
+          <label for="adjust-log-note">今回の見直し理由（履歴に追記）</label>
+          <input id="adjust-log-note" type="text" placeholder="例：準備を手軽にするため配置を変更" class="input" />
+        </div>
+
+        <div id="adjust-history-wrap" class="hidden" style="border-top:1px solid var(--border); padding-top:12px; margin-bottom:14px;">
+          <p style="margin:0 0 6px; font-size:13px; font-weight:700;">変更・見直しの履歴</p>
+          <ul id="adjust-history-list" style="margin:0; padding-left:18px; font-size:13px; color:var(--mute); max-height:110px; overflow-y:auto;"></ul>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button id="cancel-adjust-btn" type="button" class="btn btn-secondary">キャンセル</button>
+          <button type="submit" class="btn btn-primary">修正を保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Graduation Check Modal (User-driven, never automatic) -->
+  <div id="grad-modal" role="dialog" aria-modal="true" aria-labelledby="grad-modal-title" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="banner-header" style="flex-wrap:nowrap;">
+        <div>
+          <h2 id="grad-modal-title" style="margin:0; font-size:18px;">卒業チェック（自分の意思で決める）</h2>
+          <p class="field-hint" style="margin-top:4px;">日数や回数だけで自動卒業しません。今の感覚を確認してみてください。</p>
+        </div>
+        <button id="close-grad-x" type="button" class="btn-icon" aria-label="卒業チェックを閉じる"></button>
+      </div>
+      <div id="grad-recipe-summary" class="card" style="background:var(--teal-soft); border-color:var(--teal-border); padding:12px; margin:12px 0; font-size:14px;"></div>
+      <div id="grad-ref-stats" class="field-hint" style="margin:-4px 0 12px; padding:8px 12px; background:var(--bg); border:1px solid var(--border); border-radius:10px; font-size:13px;"></div>
+
+      <form id="grad-form">
+        <input type="hidden" id="grad-id" />
+        <div class="check-panel" style="margin-bottom:12px; gap:8px;">
+          <p class="check-panel-title">5つの確認項目（該当する項目にチェック）</p>
+          <label class="checkbox-label"><input type="checkbox" id="grad-c1" />1. 行動が自然にできるようになった</label>
+          <label class="checkbox-label"><input type="checkbox" id="grad-c2" />2. アンカーと行動が結びついている</label>
+          <label class="checkbox-label"><input type="checkbox" id="grad-c3" />3. 実行する負担が小さくなった</label>
+          <label class="checkbox-label"><input type="checkbox" id="grad-c4" />4. 生活の中で安定して実行できている</label>
+          <label class="checkbox-label"><input type="checkbox" id="grad-c5" />5. 日々の記録を終了したいと思う</label>
+        </div>
+        <p id="grad-check-result" class="field-hint" style="font-weight:600; color:var(--teal-hover); margin-bottom:10px;"></p>
+
+        <div class="field">
+          <label for="grad-comment">卒業・ふり返りコメント（任意）</label>
+          <textarea id="grad-comment" rows="2" class="input" placeholder="例：歯磨き後に意識せず動けるようになった"></textarea>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:14px;">
+          <button id="grad-revise-btn" type="button" class="btn btn-secondary">レシピを見直す</button>
+          <button id="grad-continue-btn" type="button" class="btn btn-secondary">もう少し継続する</button>
+          <button type="submit" class="btn btn-primary">卒業する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Confirmation Modal -->
+  <div id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" class="modal-backdrop hidden">
+    <div class="modal-panel" style="max-width:460px;">
+      <h2 id="import-modal-title" style="margin:0 0 8px; font-size:18px;">バックアップ復元の確認</h2>
+      <p id="import-modal-summary" style="margin:0 0 12px; font-size:14px; color:var(--ink2);"></p>
+      <p style="margin:0 0 16px; font-size:13px; color:var(--mute);">復元前に現在のデータは自動退避され、問題があれば元の状態に戻せます。</p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="import-cancel-btn" type="button" class="btn btn-secondary">キャンセル</button>
+        <button id="import-confirm-btn" type="button" class="btn btn-primary">復元を実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-icon" id="brand-icon-slot" aria-hidden="true"></span>
+        <div>
+          <h1>Tiny Habits 実践トラッカー</h1>
+          <p class="header-meta" id="header-logical-date">対象日：--/--（切替 3:00）· v7.1</p>
+        </div>
+      </div>
+      <div class="header-pills">
+        <div id="header-progress-pill" class="pill teal">
+          <span>今日の達成</span>
+          <strong id="header-today-count">0 / 0</strong>
+        </div>
+        <div id="header-total-pill" class="pill">
+          <span>累計</span>
+          <strong id="header-total-count">0回</strong>
+        </div>
+        <button id="sound-toggle-btn" type="button" class="sound-btn" aria-pressed="false" title="達成チャイム音のオン／オフ（初期値OFF）"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="container">
+    <div class="tabs" role="tablist" aria-label="メインメニュー">
+      <button id="tab-tracker" type="button" role="tab" aria-selected="true" data-tab="tracker" class="tab-btn">今日</button>
+      <button id="tab-builder" type="button" role="tab" aria-selected="false" data-tab="builder" class="tab-btn">つくる</button>
+      <button id="tab-review" type="button" role="tab" aria-selected="false" data-tab="review" class="tab-btn">ふりかえり</button>
+      <button id="tab-manage" type="button" role="tab" aria-selected="false" data-tab="manage" class="tab-btn">管理</button>
+    </div>
+
+    <!-- View 1: Tracker -->
+    <section id="view-tracker" role="tabpanel" aria-labelledby="tab-tracker">
+      <div id="all-done-banner" class="banner-box banner-celebrate hidden">
+        <div class="banner-header" style="flex-wrap:nowrap;">
+          <div>
+            <strong style="font-size:15px;">🎉 今日のレシピを達成しました！</strong>
+            <div id="all-done-sub" style="font-size:13px; opacity:0.92; margin-top:2px;">素晴らしい積み上げです。</div>
+          </div>
+          <button id="close-all-done-btn" type="button" class="btn-icon" style="color:#fff;" aria-label="全達成バナーを閉じる"></button>
+        </div>
+      </div>
+
+      <div id="sample-cleanup-banner" class="banner-box banner-teal hidden">
+        <div class="banner-header">
+          <span style="font-size:13px;">マイレシピが作成されました。初期の「サンプル例」は不要ですか？</span>
+          <div style="display:flex; gap:8px;">
+            <button id="remove-sample-btn" type="button" class="btn btn-primary btn-sm">サンプルを削除</button>
+            <button id="keep-sample-btn" type="button" class="btn-ghost" style="min-height:36px;">残しておく</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="onboarding-banner" class="banner-box banner-teal">
+        <div class="banner-header" style="align-items:flex-start; flex-wrap:nowrap;">
+          <div style="flex:1;">
+            <strong style="font-size:14px;">はじめての3ステップ（最終目標は、記録なしでも自然に続くこと）</strong>
+            <div class="steps-grid">
+              <div class="step-mini"><strong>1. 無理なく始める：</strong>やる気がない日でも実行できる小さな行動を設定します。</div>
+              <div class="step-mini"><strong>2. 実行して祝う：</strong>終えたら、気が向けば小さく祝って記録します。</div>
+              <div class="step-mini"><strong>3. 整えて卒業する：</strong>つまずいたら原因別に直し、自然にできたら卒業します。</div>
+            </div>
+          </div>
+          <button id="close-onboarding-btn" type="button" class="btn-icon" aria-label="導入ガイドを閉じる"></button>
+        </div>
+      </div>
+
+      <div id="backup-nudge-banner" class="banner-box banner-amber hidden">
+        <div class="banner-header">
+          <span id="backup-nudge-text"></span>
+          <div style="display:flex; gap:8px;">
+            <button id="nudge-export-btn" type="button" class="btn btn-amber btn-sm">JSONを書き出す</button>
+            <button id="nudge-dismiss-btn" type="button" class="btn-ghost" style="min-height:36px;">あとで</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- View Switch Bar + Collapsible Filters -->
+      <div class="toolbar-shell">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px;">
+          <div class="filter-group" role="group" aria-label="まとめ方">
+            <button type="button" data-groupby="time" aria-pressed="true" class="filter-btn">時間帯</button>
+            <button type="button" data-groupby="category" aria-pressed="false" class="filter-btn">カテゴリ</button>
+            <button type="button" data-groupby="none" aria-pressed="false" class="filter-btn">整理順</button>
+          </div>
+          <label class="checkbox-label">
+            <input id="toggle-compact" type="checkbox" />
+            コンパクト
+          </label>
+        </div>
+        <details id="toolbar-shell" style="border-top:1px solid var(--border);">
+          <summary style="cursor:pointer; padding:8px 12px; min-height:40px; display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink2); list-style:none;">
+            <span>絞り込み・検索</span>
+            <span id="filter-badge" class="filter-count-badge hidden"></span>
+          </summary>
+          <div class="toolbar-inner">
+            <div class="tool-row">
+              <span class="tool-label">時間帯</span>
+              <div id="filter-timing" class="filter-group" role="group" aria-label="時間帯で絞り込み"></div>
+            </div>
+            <div class="tool-row">
+              <span class="tool-label">カテゴリ</span>
+              <div id="filter-category" class="filter-group" role="group" aria-label="カテゴリで絞り込み"></div>
+            </div>
+            <div class="tool-row">
+              <span class="tool-label">状態</span>
+              <div class="filter-group" role="group" aria-label="今日の状態で絞り込み">
+                <button type="button" data-status="all" aria-pressed="true" class="filter-btn">すべて</button>
+                <button type="button" data-status="undone" aria-pressed="false" class="filter-btn">未達成</button>
+                <button type="button" data-status="done" aria-pressed="false" class="filter-btn">達成済み</button>
+              </div>
+              <label class="checkbox-label tool-right">
+                <input id="toggle-undone-only" type="checkbox" />
+                未達成を上に表示
+              </label>
+            </div>
+            <div class="tool-row">
+              <input id="search-input" type="search" class="input" placeholder="キーワードで探す（行動・アンカー・目的・メモ）" aria-label="キーワード検索" />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div id="result-summary" class="result-summary hidden">
+        <span id="result-summary-text"></span>
+        <span class="result-summary-actions">
+          <button type="button" id="clear-filters-btn" class="btn-ghost hidden">絞り込みを解除</button>
+          <button type="button" id="expand-all-btn" class="btn-ghost">すべて開く</button>
+          <button type="button" id="collapse-all-btn" class="btn-ghost">すべて閉じる</button>
+        </span>
+      </div>
+
+      <div id="recipes-container" class="card-list"></div>
+    </section>
+
+    <!-- View 2: Builder -->
+    <section id="view-builder" role="tabpanel" aria-labelledby="tab-builder" class="hidden">
+      <div class="builder-grid">
+        <div class="card">
+          <h2 style="margin:0 0 4px; font-size:18px;">Tiny Habits 型でレシピを作る</h2>
+          <p class="field-hint">4種類のアンカーから選び、自分にとって無理のない小さな行動を設計しましょう。</p>
+
+          <div style="margin:12px 0 16px; padding:12px; background:var(--bg); border:1px solid var(--border); border-radius:12px;">
+            <p style="margin:0; font-size:12.5px; font-weight:700; color:var(--ink2);">迷ったらワンタップで入力（あとで編集OK）</p>
+            <div class="seed-grid">
+              <button type="button" class="seed-btn" data-seed="morning-water">朝の白湯・水1杯</button>
+              <button type="button" class="seed-btn" data-seed="reading-1p">本を1ページ読む</button>
+              <button type="button" class="seed-btn" data-seed="work-breath">PCを開く前の深呼吸</button>
+              <button type="button" class="seed-btn" data-seed="night-stretch">夜のふくらはぎ伸ばし</button>
+            </div>
+          </div>
+
+          <form id="builder-form">
+            <div class="grid-2" style="gap:12px;">
+              <div class="field">
+                <label for="input-timing">時間帯グループ</label>
+                <select id="input-timing" class="input">
+                  <option value="morning">朝</option>
+                  <option value="daytime">日中</option>
+                  <option value="night" selected>夜</option>
+                  <option value="anytime">いつでも</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="input-category">カテゴリ</label>
+                <select id="input-category" class="input"></select>
+                <input id="input-category-new" type="text" maxlength="20" class="input hidden" style="margin-top:8px;" placeholder="新しいカテゴリ名（例：読書）" aria-label="新しいカテゴリ名" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="input-purpose">この習慣の目的（任意）</label>
+              <input id="input-purpose" type="text" class="input" placeholder="例：ランニングを無理なく再開し、健康を維持したい" />
+            </div>
+
+            <div class="field">
+              <label for="input-anchor-type">① アンカーの種類</label>
+              <select id="input-anchor-type" class="input">
+                <option value="action" selected>行動アンカー（既存の行動の直後）</option>
+                <option value="time">時間アンカー（決まった時間帯）</option>
+                <option value="situation">状況アンカー（出来事や状態のタイミング）</option>
+                <option value="location">場所アンカー（特定の場所に入った時）</option>
+              </select>
+              <p id="builder-anchor-hint" class="anchor-hint-line hidden"></p>
+            </div>
+
+            <div class="field">
+              <label for="input-anchor">アンカーの内容</label>
+              <input id="input-anchor" type="text" required placeholder="例：歯を磨き終わったら" class="input" />
+              <div id="anchor-example-chips" class="chip-row"></div>
+              <details class="check-details">
+                <summary>アンカーの3項目を確認する（任意）</summary>
+                <div class="check-panel">
+                  <div class="tri-row"><label for="chk-anchor-freq" style="font-weight:500; margin:0;">日常生活で十分な頻度で発生するか</label><select id="chk-anchor-freq" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+                  <div class="tri-row"><label for="chk-anchor-recog" style="font-weight:500; margin:0;">そのタイミングを認識しやすいか</label><select id="chk-anchor-recog" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+                  <div class="tri-row"><label for="chk-anchor-env" style="font-weight:500; margin:0;">行動を実行できる環境があるか</label><select id="chk-anchor-env" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+                </div>
+              </details>
+            </div>
+
+            <div class="field">
+              <label for="input-behavior">② 小さな行動</label>
+              <p class="field-hint">やる気がない日でも実行できる、自分にとって無理のない小さな行動を設定しましょう。時間だけでなく、準備や心理的な負担も考えてみてください。</p>
+              <input id="input-behavior" type="text" required placeholder="例：壁に手をつき、ふくらはぎを左右10秒ずつ伸ばす" class="input" />
+              <div class="chip-row">
+                <button type="button" data-preset-target="input-behavior" data-preset-val="本を1ページ開いて読む" class="chip preset-chip">本を1ページ開いて読む</button>
+                <button type="button" data-preset-target="input-behavior" data-preset-val="コップ1杯の水を飲む" class="chip preset-chip">コップ1杯の水を飲む</button>
+                <button type="button" data-preset-target="input-behavior" data-preset-val="今日のタスクを1行だけ書く" class="chip preset-chip">今日のタスクを1行だけ書く</button>
+              </div>
+              <details class="check-details">
+                <summary>行動設計の3項目を確認する（任意）</summary>
+                <div class="check-panel">
+                  <div class="tri-row"><label for="chk-beh-low" style="font-weight:500; margin:0;">やる気がない日でも実行できそうか</label><select id="chk-beh-low" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+                  <div class="tri-row"><label for="chk-beh-prep" style="font-weight:500; margin:0;">準備が面倒ではないか</label><select id="chk-beh-prep" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+                  <div class="tri-row"><label for="chk-beh-img" style="font-weight:500; margin:0;">行動を具体的にイメージできるか</label><select id="chk-beh-img" class="input"><option value="">未確認</option><option value="true">はい</option><option value="false">いいえ</option></select></div>
+                </div>
+              </details>
+              <div id="shrink-suggestion-box" class="hidden" style="margin-top:8px; padding:8px 10px; background:var(--amber-soft); border:1px solid var(--amber-border); border-radius:8px; font-size:12.5px; color:#78350f;">
+                大きすぎると感じる場合は、まず「半分にする」「道具を出さずにできる部分だけにする」など、さらに小さくしてみてください（自動書き換えはしません）。
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="input-celebration">③ 祝福（任意・空欄でも登録可）</label>
+              <p class="field-hint">終えた瞬間に小さな達成感（Shine）を引き出す言葉や動作を決めておけます。</p>
+              <input id="input-celebration" type="text" placeholder="例：「よし、今日もクリア！」と小さくガッツポーズする" class="input" />
+              <div class="chip-row">
+                <button type="button" data-preset-target="input-celebration" data-preset-val="「よし、今日もクリア！」と小さくガッツポーズする" class="chip preset-chip">小さくガッツポーズする</button>
+                <button type="button" data-preset-target="input-celebration" data-preset-val="心の中で「ナイス自分！」と拍手する" class="chip preset-chip">心の中で拍手する</button>
+              </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button type="submit" class="btn btn-primary">マイレシピに追加する</button>
+              <button id="copy-preview-btn" type="button" class="btn btn-secondary">テキストをコピー</button>
+            </div>
+          </form>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="card" style="background:var(--teal-soft); border:2px solid var(--teal-border);">
+            <span class="tag teal" style="background:var(--teal); color:#fff;">完成レシピ プレビュー</span>
+            <p id="live-preview-text" class="recipe-text" style="margin-top:12px;"></p>
+          </div>
+          <div class="card">
+            <h3 style="margin:0 0 8px; font-size:15px;">無理なく続けるための考え方</h3>
+            <ul style="margin:0; padding-left:18px; font-size:13px; color:var(--ink2); display:flex; flex-direction:column; gap:6px;">
+              <li>アンカーは行動だけでなく、時間・状況・場所でも構いません。</li>
+              <li>実行の妨げになる「準備」や「心理的な重さ」を減らすほど定着しやすくなります。</li>
+              <li>目標は毎日アプリを開き続けることではなく、自然にできるようになって卒業することです。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 3: Review & Archive (Segmented) -->
+    <section id="view-review" role="tabpanel" aria-labelledby="tab-review" class="hidden">
+      <div class="seg-tabs" role="tablist" aria-label="ふりかえり表示切替">
+        <button id="seg-review-eval" type="button" role="tab" aria-selected="true" data-review-seg="eval" class="seg-btn">成長・振り返り</button>
+        <button id="seg-review-archive" type="button" role="tab" aria-selected="false" data-review-seg="archive" class="seg-btn">
+          卒業した習慣 <span id="archive-badge" class="badge-count">0</span>
+        </button>
+      </div>
+
+      <div id="subview-review-eval">
+        <div class="banner-box banner-teal" style="margin-bottom:14px;">
+          毎日の入力は不要です。週1回や気になったときだけで大丈夫です。
+        </div>
+        <div id="review-summary-grid" class="stats-grid" style="margin-bottom:16px;"></div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 style="margin:0 0 6px; font-size:17px;">週1回程度の自己評価を記録する（任意）</h2>
+          <p class="field-hint">回数や連続日数だけでなく、「どれくらい自然にできるようになったか」「負担が減ったか」「きっかけが安定しているか」を振り返れます。評価しなくても日々の記録は利用できます。</p>
+
+          <div class="field" style="margin-top:12px;">
+            <label for="review-recipe-select">評価・詳細を確認するレシピ</label>
+            <select id="review-recipe-select" class="input"></select>
+          </div>
+
+          <div id="review-detail-body"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 8px; font-size:17px;">全レシピの見直し・改善履歴</h2>
+          <div id="review-all-revisions" style="font-size:13.5px; color:var(--ink2);"></div>
+        </div>
+      </div>
+
+      <div id="subview-review-archive" class="hidden">
+        <div class="card" style="margin-bottom:14px;">
+          <h2 style="margin:0 0 4px; font-size:17px;">卒業した習慣</h2>
+          <p class="field-hint" style="margin:0;">自然にできるようになった習慣を、成功の記録として残しています。卒業後は日々の達成記録は不要です。月1回程度、任意で維持状況を確認でき、いつでも現役に戻せます。</p>
+        </div>
+        <div id="archive-container" class="card-list"></div>
+      </div>
+    </section>
+
+    <!-- View 4: Manage & Settings (Segmented) -->
+    <section id="view-manage" role="tabpanel" aria-labelledby="tab-manage" class="hidden">
+      <div class="seg-tabs" role="tablist" aria-label="管理表示切替">
+        <button id="seg-manage-organize" type="button" role="tab" aria-selected="true" data-manage-seg="organize" class="seg-btn">レシピ整理</button>
+        <button id="seg-manage-settings" type="button" role="tab" aria-selected="false" data-manage-seg="settings" class="seg-btn">データ・設定</button>
+      </div>
+
+      <div id="subview-manage-organize">
+        <div class="card" style="margin-bottom:14px;">
+          <h2 style="margin:0 0 4px; font-size:17px;">レシピの整理</h2>
+          <p class="field-hint" style="margin:0;">カテゴリ・時間帯・並び順の調整と一括操作ができます。並び順は「今日」にも反映されます。</p>
+          <div class="manage-toolbar">
+            <input id="manage-search" type="search" class="input" placeholder="キーワードで探す" aria-label="整理：キーワード検索" />
+            <select id="manage-cat-filter" class="input" aria-label="カテゴリで絞り込み"></select>
+            <label class="checkbox-label">
+              <input id="manage-select-all" type="checkbox" />
+              表示中をすべて選択
+            </label>
+          </div>
+        </div>
+        <div id="bulk-bar" class="bulk-bar hidden">
+          <strong id="bulk-count">0件選択中</strong>
+          <select id="bulk-category" class="input" aria-label="カテゴリを一括変更"></select>
+          <select id="bulk-timing" class="input" aria-label="時間帯を一括変更">
+            <option value="">時間帯を変更…</option>
+            <option value="morning">朝</option>
+            <option value="daytime">日中</option>
+            <option value="night">夜</option>
+            <option value="anytime">いつでも</option>
+          </select>
+          <button id="bulk-pause" type="button" class="btn-light">休止</button>
+          <button id="bulk-resume" type="button" class="btn-light">再開</button>
+          <button id="bulk-clear" type="button" class="btn-light">選択解除</button>
+        </div>
+        <div id="manage-list" class="card-list"></div>
+      </div>
+
+      <div id="subview-manage-settings" class="hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2 style="margin:0 0 6px; font-size:17px;">データのバックアップと復元</h2>
+            <p class="field-hint">記録はこのブラウザ内（保存キー：tiny_habits_app_v3）にのみ保存され、外部送信はありません。v4/v5/v6のJSONバックアップもそのまま読み込めます。</p>
+            <p id="last-backup-text" style="font-size:13px; font-weight:600; color:var(--teal-hover); margin:8px 0 4px;"></p>
+            <p id="schema-meta-text" style="font-size:12.5px; color:var(--mute); margin:0 0 12px;"></p>
+            <div style="display:flex; flex-wrap:wrap; gap:10px;">
+              <button id="export-json-btn" type="button" class="btn btn-primary">JSONを書き出す</button>
+              <label class="btn btn-secondary" style="cursor:pointer;">
+                JSONを読み込む
+                <input id="import-json-input" type="file" accept=".json,application/json" class="sr-only" />
+              </label>
+            </div>
+            <div id="pre-import-backup-wrap" class="hidden" style="margin-top:10px;">
+              <button id="download-pre-import-btn" type="button" class="btn btn-ghost" style="padding-left:0; color:var(--teal-hover);">直前の退避データ（復元前）をダウンロード</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2 style="margin:0 0 6px; font-size:17px;">通知・演出・日付設定</h2>
+            <p class="field-hint">毎日のリマインダー用カレンダー予定（.ics）を書き出せます。</p>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:10px 0 14px;">
+              <label for="ics-time-input" style="font-size:13px; font-weight:600;">通知時刻：</label>
+              <input id="ics-time-input" type="time" value="21:30" class="input" style="width:auto; min-height:40px;" />
+              <button id="export-ics-btn" type="button" class="btn btn-secondary">リマインダー(.ics)作成</button>
+            </div>
+
+            <div style="border-top:1px solid var(--border); padding-top:12px;">
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px;">
+                <label for="cutoff-hour-select" style="font-size:13px; font-weight:600;">日付が変わる時刻：</label>
+                <select id="cutoff-hour-select" class="input" style="width:auto; min-height:40px;">
+                  <option value="0">0:00（標準）</option>
+                  <option value="1">1:00</option>
+                  <option value="2">2:00</option>
+                  <option value="3">3:00（夜型におすすめ）</option>
+                  <option value="4">4:00</option>
+                </select>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px;">
+                <label for="effects-level-select" style="font-size:13px; font-weight:600;">達成演出レベル：</label>
+                <select id="effects-level-select" class="input" style="width:auto; min-height:40px;">
+                  <option value="standard">標準（紙吹雪・アニメーション）</option>
+                  <option value="subtle">控えめ（短いテキスト通知のみ）</option>
+                  <option value="off">オフ（演出なし）</option>
+                </select>
+              </div>
+              <label class="checkbox-label">
+                <input id="hide-streaks-checkbox" type="checkbox" />
+                連続日数・マイルストーン・累計回数を隠す（シンプルモード）
+              </label>
+              <label class="checkbox-label">
+                <input id="auto-timing-checkbox" type="checkbox" />
+                起動時に、いまの時間帯以外のグループを折りたたむ（6件以上のとき）
+              </label>
+              <div style="margin-top:8px;">
+                <button id="show-onboarding-again-btn" type="button" class="btn-ghost" style="padding-left:0;">導入ガイドを再表示する</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card span-2">
+            <h2 style="margin:0 0 6px; font-size:17px;">カテゴリの管理</h2>
+            <p class="field-hint">「健康」「勉強」など、レシピを目的別にまとめる分類です。削除してもレシピは消えず「未分類」になります。</p>
+            <ul id="category-list" style="list-style:none; margin:8px 0 12px; padding:0;"></ul>
+            <form id="cat-add-form" style="display:flex; flex-wrap:wrap; gap:8px;">
+              <input id="cat-add-input" type="text" maxlength="20" class="input" style="flex:1; min-width:160px;" placeholder="新しいカテゴリ名（例：読書）" aria-label="新しいカテゴリ名" />
+              <button type="submit" class="btn btn-secondary">追加</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'tiny_habits_app_v3'; // Keep v3 key for 100% v4 data compatibility
+      const CORRUPTED_BACKUP_KEY = 'tiny_habits_corrupted_backup';
+      const PRE_IMPORT_BACKUP_KEY = 'tiny_habits_pre_import_backup';
+      const SCHEMA_VERSION = 7;
+      const APP_VERSION = '7.1.0';
+      const VALID_EFFECTS_LEVELS = ['standard', 'subtle', 'off'];
+      const ANCHOR_HINT_TEXT = 'もし可能なら「その直後の具体的な動作」まで絞ると気づきやすくなります';
+      const MILESTONES = [1, 10, 30, 50, 100];
+      const PRAISE_PHRASES = [
+        'ナイス一歩！今日の行動を記録しました',
+        '最小単位クリア！無理なく続けられています',
+        '今日も自分の仕組みが機能しました',
+        '小さな実践が、次の自然さにつながります'
+      ];
+      const TIMING_LABELS = { morning: '朝', daytime: '日中', night: '夜', anytime: 'いつでも' };
+      const TIMING_KEYS = ['morning', 'daytime', 'night', 'anytime'];
+
+      const ANCHOR_TYPES = {
+        action: {
+          label: '行動アンカー',
+          examples: ['歯を磨き終わったら', '朝食を食べ終わったら', 'PCを開いたら']
+        },
+        time: {
+          label: '時間アンカー',
+          examples: ['毎朝起床した後', '昼休みの開始時', '毎晩寝る前']
+        },
+        situation: {
+          label: '状況アンカー',
+          examples: ['会議が終わったら', 'メールを確認したら', '帰宅したら']
+        },
+        location: {
+          label: '場所アンカー',
+          examples: ['書斎に入ったら', '洗面所に入ったら', '職場の自席に座ったら']
+        }
+      };
+
+      const CAUSES = [
+        { key: 'too_big', label: '行動が大きすぎる', action: '行動を小さくする', detail: 'やる気がない日でも実行できるサイズに、時間や回数・心理的ハードルを下げてみましょう。' },
+        { key: 'unstable_anchor', label: 'アンカーが不安定', action: 'より安定したアンカーへ変更', detail: '毎日より高い頻度で確実に発生する行動・時間・状況・場所に付け替えてみましょう。' },
+        { key: 'forgot', label: '忘れてしまった', action: '目につく場所に表示', detail: '必要な道具やメモを視界に入る場所へ置いたり、リマインダーを活用しましょう。' },
+        { key: 'no_time', label: '時間が確保できない', action: '実行タイミングを変更', detail: '忙しい時間帯を避け、余裕のある別の時間帯グループやアンカーへ移しましょう。' },
+        { key: 'preparation', label: '準備が面倒', action: '道具を事前に配置', detail: '事前に道具を出しっぱなしにする、または準備不要な形へ単純化しましょう。' },
+        { key: 'environment', label: '環境が合わない', action: '場所・動線を変更', detail: '生活動線上で完結する場所へ移すか、周囲の環境を整えましょう。' },
+        { key: 'low_motivation', label: '気持ちが乗らない', action: '目的や行動の意味を再確認', detail: 'この習慣で何を実現したいか（目的）を見直すか、より心地よい祝福に変えてみましょう。' },
+        { key: 'physical', label: '体調・疲労', action: '休止または負担を軽減', detail: '無理をせず一時休止を使うか、回復優先の軽い行動に調整しましょう。' },
+        { key: 'other', label: 'その他', action: '自由記述', detail: '気づいたことを下のメモや履歴に残し、次回やりやすくする工夫を試しましょう。' }
+      ];
+
+      const AUTO_SCALE = {
+        1: 'ほとんど意識しないとできない',
+        2: '意識すれば実行できる',
+        3: '少しずつ自然になってきた',
+        4: 'かなり自然にできる',
+        5: 'ほぼ意識せずに実行している'
+      };
+      const BURDEN_SCALE = {
+        1: '負担が非常に大きい',
+        2: 'やや負担が大きい',
+        3: '普通',
+        4: 'あまり負担を感じない',
+        5: 'ほとんど負担を感じない'
+      };
+      const STABILITY_SCALE = {
+        1: 'きっかけがほとんど発生しない',
+        2: '発生するタイミングが不安定',
+        3: 'ある程度安定している',
+        4: 'かなり安定している',
+        5: 'ほぼ毎回認識できる'
+      };
+      const MAINT_LABELS = {
+        natural: '自然に続いている',
+        conscious: '続いているが少し意識が必要',
+        slipping: '最近できていない',
+        pause: 'いったん休止したい'
+      };
+
+      const CAT_COLORS = 6;
+      const DEFAULT_CATEGORIES = [
+        { id: 'cat-health', name: '健康', color: 3 },
+        { id: 'cat-study', name: '勉強', color: 1 },
+        { id: 'cat-work', name: '仕事', color: 0 },
+        { id: 'cat-life', name: '暮らし', color: 2 }
+      ];
+      const SEED_TEMPLATES = {
+        'morning-water': { timing: 'morning', categoryId: 'cat-health', anchorType: 'action', purpose: '朝の水分補給で目覚めを整える', anchor: '朝、ベッドから足を下ろしたら', behavior: 'コップ1杯の水を飲む', celebration: '「よし、目覚めバッチリ！」と深呼吸する' },
+        'reading-1p': { timing: 'night', categoryId: 'cat-study', anchorType: 'action', purpose: '少しずつ読書習慣をつくる', anchor: '夜、コーヒーやお茶を淹れたら', behavior: '本を1ページ開いて読む', celebration: '心の中で「今日も学んだ！」と拍手する' },
+        'work-breath': { timing: 'daytime', categoryId: 'cat-work', anchorType: 'location', purpose: '落ち着いた気持ちで仕事に入る', anchor: '職場の自席に座ったら', behavior: 'ゆっくり1回だけ深呼吸する', celebration: '「いいスタート！」と軽くうなずく' },
+        'night-stretch': { timing: 'night', categoryId: 'cat-health', anchorType: 'action', purpose: 'ランニング再開に向けて体を整える', anchor: '夜、歯を磨き終わったら', behavior: '壁に手をつき、ふくらはぎを左右10秒ずつ伸ばす', celebration: '「よし、今日もクリア！」と小さくガッツポーズする' }
+      };
+
+      // Inline SVG Icons
+      function svgIcon(name, size = 18) {
+        const paths = {
+          sparkles: '<path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>',
+          check: '<path d="M20 6L9 17l-5-5"/>',
+          x: '<path d="M18 6L6 18M6 6l12 12"/>',
+          more: '<circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/>',
+          trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+          chevronDown: '<path d="M6 9l6 6 6-6"/>',
+          chevronUp: '<path d="M18 15l-6-6-6 6"/>',
+          chevronRight: '<path d="M9 18l6-6-6-6"/>',
+          volOn: '<path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+          volOff: '<path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'
+        };
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || ''}</svg>`;
+      }
+
+      document.getElementById('brand-icon-slot').innerHTML = svgIcon('sparkles', 20);
+      document.getElementById('close-adjust-x').innerHTML = svgIcon('x', 20);
+      document.getElementById('close-onboarding-btn').innerHTML = svgIcon('x', 18);
+      document.getElementById('close-all-done-btn').innerHTML = svgIcon('x', 18);
+      document.getElementById('close-grad-x').innerHTML = svgIcon('x', 20);
+
+      // Gentle chime (default OFF)
+      let audioCtx = null;
+      function playChime(type = 'normal') {
+        if (!state.soundEnabled) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const notes = type === 'big' ? [523.25, 659.25, 783.99, 1046.5] : type === 'group' ? [523.25, 659.25, 783.99] : [587.33, 880];
+          notes.forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.08 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.38);
+          });
+        } catch (e) {}
+      }
+
+      function fireConfetti(isBig) {
+        if (state.effectsLevel !== 'standard') return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = isBig ? 90 : 30;
+        const colors = ['#0f766e', '#14b8a6', '#f59e0b', '#3b82f6', '#ec4899'];
+        const particles = Array.from({ length: count }, () => ({
+          x: canvas.width * (0.3 + Math.random() * 0.4),
+          y: canvas.height * 0.65,
+          vx: (Math.random() - 0.5) * (isBig ? 14 : 9),
+          vy: -(Math.random() * (isBig ? 14 : 10) + 5),
+          size: Math.random() * 6 + 4,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          rot: Math.random() * Math.PI
+        }));
+        let frame = 0;
+        function tick() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          let alive = false;
+          particles.forEach((p) => {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.rot += 0.1; p.alpha -= 0.015;
+            if (p.alpha > 0) {
+              alive = true;
+              ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+              ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+            }
+          });
+          frame++;
+          if (alive && frame < 120) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // Data Validation & Migration (v4〜v7)
+      function isValidDateKey(str) {
+        if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+        const [y, m, d] = str.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+      }
+
+      function defaultAnchorChecks() {
+        return { frequent: null, recognizable: null, environment: null };
+      }
+
+      function validateAnchorChecks(obj) {
+        if (obj === undefined || obj === null) return defaultAnchorChecks();
+        if (typeof obj !== 'object' || Array.isArray(obj)) return null;
+        const keys = ['frequent', 'recognizable', 'environment'];
+        const out = {};
+        for (const k of keys) {
+          const v = obj[k];
+          if (v === undefined || v === null) out[k] = null;
+          else if (typeof v === 'boolean') out[k] = v;
+          else return null;
+        }
+        return out;
+      }
+
+      function validatePausePeriods(arr) {
+        if (!Array.isArray(arr)) return null;
+        const out = [];
+        for (const p of arr) {
+          if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+          if (!isValidDateKey(p.start)) return null;
+          if (p.end !== null && !isValidDateKey(p.end)) return null;
+          if (p.end !== null && p.start > p.end) return null;
+          out.push({ start: p.start, end: p.end });
+        }
+        return out;
+      }
+
+      function validateCutoffHour(val, fallback = 3) {
+        if (val === undefined || val === null) return { ok: true, value: fallback };
+        if (typeof val !== 'number' || !Number.isInteger(val) || val < 0 || val > 4) {
+          return { ok: false, error: 'cutoffHourが範囲外です（0〜4の整数を指定してください）。' };
+        }
+        return { ok: true, value: val };
+      }
+
+      function validateRevisionHistory(arr) {
+        if (arr === undefined || arr === null) return [];
+        if (!Array.isArray(arr)) return null;
+        const out = [];
+        for (const item of arr) {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+          if (!isValidDateKey(item.date) || typeof item.summary !== 'string') return null;
+          out.push({ date: item.date, summary: item.summary });
+        }
+        return out;
+      }
+
+      function validateGraduationHistory(arr) {
+        if (arr === undefined || arr === null) return [];
+        if (!Array.isArray(arr)) return null;
+        const out = [];
+        for (const item of arr) {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+          if (typeof item.graduatedAt !== 'string' || !item.graduatedAt.trim() || Number.isNaN(Date.parse(item.graduatedAt))) return null;
+          if (item.review !== undefined && item.review !== null && (typeof item.review !== 'object' || Array.isArray(item.review))) return null;
+          const rev = item.review ? item.review : null;
+          out.push({ graduatedAt: item.graduatedAt, review: rev });
+        }
+        return out;
+      }
+
+      function triToVal(elId) {
+        const v = document.getElementById(elId).value;
+        return v === 'true' ? true : v === 'false' ? false : null;
+      }
+
+      function valToTri(v) {
+        return v === true ? 'true' : v === false ? 'false' : '';
+      }
+
+      function upsertRating(arr, dateKey, score, note) {
+        const idx = arr.findIndex((item) => item.date === dateKey);
+        const entry = { date: dateKey, score, note };
+        if (idx >= 0) arr[idx] = entry;
+        else arr.push(entry);
+        arr.sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      function resolveEffectsLevel(parsed, fallbackLevel) {
+        if (parsed.effectsLevel !== undefined) {
+          if (!VALID_EFFECTS_LEVELS.includes(parsed.effectsLevel)) {
+            return { ok: false, error: `許可されていないeffectsLevel値です（${parsed.effectsLevel}）。` };
+          }
+          return { ok: true, value: parsed.effectsLevel };
+        }
+        if (parsed.effectsEnabled !== undefined) {
+          if (typeof parsed.effectsEnabled !== 'boolean') {
+            return { ok: false, error: 'effectsEnabledが真偽値ではありません。' };
+          }
+          return { ok: true, value: parsed.effectsEnabled ? 'standard' : 'off' };
+        }
+        return { ok: true, value: fallbackLevel };
+      }
+
+      function todayKeyWithCutoff(cutoffHour) {
+        const base = new Date();
+        const shifted = new Date(base.getTime() - (Number(cutoffHour) || 0) * 60 * 60 * 1000);
+        const y = shifted.getFullYear();
+        const m = String(shifted.getMonth() + 1).padStart(2, '0');
+        const d = String(shifted.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function addDaysToKey(dateKey, deltaDays) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        dt.setDate(dt.getDate() + deltaDays);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function openPausePeriod(recipe, dateKey) {
+        recipe.pausePeriods = Array.isArray(recipe.pausePeriods) ? recipe.pausePeriods : [];
+        if (!recipe.pausePeriods.some((p) => p.end === null)) {
+          recipe.pausePeriods.push({ start: dateKey, end: null });
+        }
+      }
+
+      function closePausePeriod(recipe, dateKey) {
+        recipe.pausePeriods = Array.isArray(recipe.pausePeriods) ? recipe.pausePeriods : [];
+        const yesterdayKey = addDaysToKey(dateKey, -1);
+        for (let i = recipe.pausePeriods.length - 1; i >= 0; i--) {
+          const p = recipe.pausePeriods[i];
+          if (p.end === null) {
+            if (p.start >= dateKey) recipe.pausePeriods.splice(i, 1);
+            else p.end = yesterdayKey;
+            break;
+          }
+        }
+      }
+
+      function isPausedOnDate(recipe, dateKey) {
+        if (!recipe || !Array.isArray(recipe.pausePeriods)) return false;
+        return recipe.pausePeriods.some((p) => p && p.start <= dateKey && (p.end === null || dateKey <= p.end));
+      }
+      function sanitizeLogs(logsObj) {
+        const clean = {};
+        if (!logsObj || typeof logsObj !== 'object' || Array.isArray(logsObj)) return clean;
+        Object.entries(logsObj).forEach(([k, v]) => {
+          if (isValidDateKey(k) && (v === 'done' || v === 'miss')) clean[k] = v;
+        });
+        return clean;
+      }
+
+      function validateRatingHistory(arr) {
+        if (arr === undefined || arr === null) return [];
+        if (!Array.isArray(arr)) return null;
+        const out = [];
+        for (const item of arr) {
+          if (!item || typeof item !== 'object') return null;
+          if (!isValidDateKey(item.date)) return null;
+          const sc = Number(item.score);
+          if (!Number.isInteger(sc) || sc < 1 || sc > 5) return null;
+          out.push({ date: item.date, score: sc, note: typeof item.note === 'string' ? item.note : '' });
+        }
+        return out;
+      }
+
+      function validateMaintenanceHistory(arr) {
+        if (arr === undefined || arr === null) return [];
+        if (!Array.isArray(arr)) return null;
+        const out = [];
+        for (const item of arr) {
+          if (!item || typeof item !== 'object') return null;
+          if (!isValidDateKey(item.date) || !MAINT_LABELS[item.status]) return null;
+          out.push({ date: item.date, status: item.status, note: typeof item.note === 'string' ? item.note : '' });
+        }
+        return out;
+      }
+
+      function validateRecipesStrict(arr, fallbackDateKey = null) {
+        const pauseFallbackDate = fallbackDateKey || todayKeyWithCutoff(3);
+        if (!Array.isArray(arr)) return { ok: false, error: 'recipesが配列ではありません。' };
+        const clean = [];
+        const seenIds = new Set();
+        for (const item of arr) {
+          if (!item || typeof item !== 'object') return { ok: false, error: 'レシピ要素が不正です。' };
+          if (typeof item.id !== 'string' || !item.id.trim()) return { ok: false, error: 'レシピIDが不正です。' };
+          if (seenIds.has(item.id)) return { ok: false, error: `レシピIDが重複しています（${item.id}）。` };
+          seenIds.add(item.id);
+          if (typeof item.anchor !== 'string' || typeof item.behavior !== 'string') {
+            return { ok: false, error: 'anchorまたはbehaviorが文字列ではありません。' };
+          }
+          if (item.celebration !== undefined && typeof item.celebration !== 'string') {
+            return { ok: false, error: 'celebrationが文字列ではありません。' };
+          }
+          if (item.timing !== undefined && !TIMING_LABELS[item.timing]) {
+            return { ok: false, error: `許可されていないtiming値です（${item.timing}）。` };
+          }
+          if (item.anchorType !== undefined && !ANCHOR_TYPES[item.anchorType]) {
+            return { ok: false, error: `許可されていないanchorType値です（${item.anchorType}）。` };
+          }
+          if (item.logs && (typeof item.logs !== 'object' || Array.isArray(item.logs))) {
+            return { ok: false, error: 'logsがオブジェクトではありません。' };
+          }
+          if (item.logs) {
+            for (const [dk, dv] of Object.entries(item.logs)) {
+              if (!isValidDateKey(dk)) return { ok: false, error: `ログの日付が不正です（${dk}）。` };
+              if (dv !== 'done' && dv !== 'miss') return { ok: false, error: `ログの値が不正です（${dk}: ${dv}）。` };
+            }
+          }
+          const autoH = validateRatingHistory(item.automaticityHistory);
+          const burdH = validateRatingHistory(item.burdenHistory);
+          const stabH = validateRatingHistory(item.anchorStabilityHistory);
+          const maintH = validateMaintenanceHistory(item.maintenanceHistory);
+          if (autoH === null || burdH === null || stabH === null || maintH === null) {
+            return { ok: false, error: '評価履歴または維持履歴の形式が不正です（1〜5の範囲・日付形式を確認してください）。' };
+          }
+          const anchorChecks = validateAnchorChecks(item.anchorChecks);
+          if (anchorChecks === null) {
+            return { ok: false, error: 'anchorChecksの形式が不正です（booleanまたはnullを指定してください）。' };
+          }
+          let pausePeriods;
+          if (item.pausePeriods === undefined || item.pausePeriods === null) {
+            pausePeriods = item.paused === true ? [{ start: pauseFallbackDate, end: null }] : [];
+          } else {
+            pausePeriods = validatePausePeriods(item.pausePeriods);
+            if (pausePeriods === null) {
+              return { ok: false, error: 'pausePeriodsの形式が不正です（YYYY-MM-DD形式・start <= endを確認してください）。' };
+            }
+          }
+
+          const rawRev = item.revisionHistory !== undefined ? item.revisionHistory : item.history;
+          const revHist = validateRevisionHistory(rawRev);
+          if (revHist === null) {
+            return { ok: false, error: 'revisionHistoryの形式が不正です（YYYY-MM-DD形式のdateと文字列summaryを確認してください）。' };
+          }
+          const gradHist = validateGraduationHistory(item.graduationHistory);
+          if (gradHist === null) {
+            return { ok: false, error: 'graduationHistoryの形式が不正です。' };
+          }
+
+          clean.push({
+            id: item.id,
+            isSample: Boolean(item.isSample),
+            rehearsed: item.rehearsed !== undefined ? Boolean(item.rehearsed) : true,
+            archived: Boolean(item.archived),
+            paused: Boolean(item.paused),
+            pausePeriods,
+            anchorChecks,
+            graduationDismissed: Boolean(item.graduationDismissed),
+            timing: item.timing || 'anytime',
+            anchorType: item.anchorType || 'action',
+            purpose: typeof item.purpose === 'string' ? item.purpose : '',
+            categoryId: typeof item.categoryId === 'string' ? item.categoryId : '',
+            anchor: item.anchor,
+            behavior: item.behavior,
+            celebration: typeof item.celebration === 'string' ? item.celebration : '',
+            memo: typeof item.memo === 'string' ? item.memo : (typeof item.note === 'string' ? item.note : ''),
+            automaticityHistory: autoH,
+            burdenHistory: burdH,
+            anchorStabilityHistory: stabH,
+            graduatedAt: typeof item.graduatedAt === 'string' ? item.graduatedAt : null,
+            graduationReview: item.graduationReview && typeof item.graduationReview === 'object' ? item.graduationReview : null,
+            graduationHistory: gradHist,
+            maintenanceHistory: maintH,
+            history: revHist.slice(),
+            revisionHistory: revHist.slice(),
+            logs: sanitizeLogs(item.logs)
+          });
+        }
+        return { ok: true, recipes: clean };
+      }
+
+      function createSampleRecipe() {
+        return {
+          id: 'sample-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          isSample: true,
+          rehearsed: true,
+          archived: false,
+          paused: false,
+          pausePeriods: [],
+          anchorChecks: defaultAnchorChecks(),
+          graduationDismissed: false,
+          timing: 'night',
+          anchorType: 'action',
+          purpose: 'ランニング再開に向けて体をほぐす',
+          categoryId: 'cat-health',
+          anchor: '夜、歯を磨き終わって洗面台から一歩離れたら',
+          behavior: 'その場で壁に手をつき、ふくらはぎを左右10秒ずつ伸ばす',
+          celebration: '「よし、今日もクリア！」と小さくガッツポーズする',
+          memo: '洗面所の動線上で完結させる。',
+          automaticityHistory: [],
+          burdenHistory: [],
+          anchorStabilityHistory: [],
+          graduatedAt: null,
+          graduationReview: null,
+          graduationHistory: [],
+          maintenanceHistory: [],
+          history: [],
+          revisionHistory: [],
+          logs: {}
+        };
+      }
+
+      function sanitizeCategories(arr) {
+        const out = []; const seen = new Set();
+        arr.forEach((c, i) => {
+          if (!c || typeof c !== 'object') return;
+          const id = typeof c.id === 'string' ? c.id.trim() : '';
+          const name = typeof c.name === 'string' ? c.name.trim().slice(0, 20) : '';
+          if (!id || !name || seen.has(id)) return;
+          seen.add(id);
+          out.push({ id, name, color: Number.isInteger(c.color) && c.color >= 0 && c.color < CAT_COLORS ? c.color : i % CAT_COLORS });
+        });
+        return out;
+      }
+
+      function sanitizeCollapsed(obj) {
+        const out = {};
+        if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+          Object.keys(obj).forEach((k) => { if (obj[k] === true) out[k] = true; });
+        }
+        return out;
+      }
+
+      function defaultViewPrefs() {
+        return { categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })), groupBy: 'time', compactView: false, collapsedGroups: {} };
+      }
+
+      function readViewPrefs(parsed) {
+        const d = defaultViewPrefs();
+        return {
+          categories: Array.isArray(parsed.categories) ? sanitizeCategories(parsed.categories) : d.categories,
+          groupBy: ['time', 'category', 'none'].includes(parsed.groupBy) ? parsed.groupBy : d.groupBy,
+          compactView: Boolean(parsed.compactView),
+          collapsedGroups: sanitizeCollapsed(parsed.collapsedGroups)
+        };
+      }
+
+      function normalizeRecipeCategories(st) {
+        st.recipes.forEach((r) => {
+          if (r.categoryId && !st.categories.some((c) => c.id === r.categoryId)) r.categoryId = '';
+        });
+        return st;
+      }
+
+      function showTopAlert(text, btnLabel = null, onAction = null) {
+        const el = document.getElementById('top-alert');
+        document.getElementById('top-alert-text').textContent = text;
+        const btn = document.getElementById('top-alert-action');
+        if (btnLabel && onAction) {
+          btn.textContent = btnLabel;
+          btn.classList.remove('hidden');
+          btn.onclick = onAction;
+        } else btn.classList.add('hidden');
+        el.classList.remove('hidden');
+      }
+
+      function loadState() {
+        const defaultState = {
+          schemaVersion: SCHEMA_VERSION,
+          appVersion: APP_VERSION,
+          updatedAt: new Date().toISOString(),
+          initialized: true,
+          cutoffHour: 3,
+          autoSelectTiming: true,
+          soundEnabled: false,
+          effectsLevel: 'standard',
+          hideStreaks: false,
+          undoneOnlyTop: false,
+          hideOnboarding: false,
+          sampleCleanupDismissed: false,
+          allDoneDismissedDate: null,
+          lastBackupAt: null,
+          backupNudgeDismissedAt: null,
+          ...defaultViewPrefs(),
+          recipes: [createSampleRecipe()]
+        };
+        let raw = null;
+        try { raw = localStorage.getItem(STORAGE_KEY); }
+        catch (e) {
+          showTopAlert('ブラウザの保存領域（localStorage）が利用できないため、タブを閉じると記録が消えます。JSON書き出しをご利用ください。');
+          return defaultState;
+        }
+        if (!raw) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(defaultState)); } catch (e) {}
+          return defaultState;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid root');
+          const cutoffRes = validateCutoffHour(parsed.cutoffHour, 3);
+          if (!cutoffRes.ok) throw new Error(cutoffRes.error);
+          const cutoffHourVal = cutoffRes.value;
+          const effRes = resolveEffectsLevel(parsed, 'standard');
+          if (!effRes.ok) throw new Error(effRes.error);
+          const res = validateRecipesStrict(parsed.recipes, todayKeyWithCutoff(cutoffHourVal));
+          if (!res.ok) throw new Error(res.error);
+          return normalizeRecipeCategories({
+            schemaVersion: SCHEMA_VERSION,
+            appVersion: APP_VERSION,
+            updatedAt: new Date().toISOString(),
+            initialized: true,
+            cutoffHour: cutoffHourVal,
+            autoSelectTiming: parsed.autoSelectTiming !== undefined ? Boolean(parsed.autoSelectTiming) : true,
+            soundEnabled: parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : false,
+            effectsLevel: effRes.value,
+            hideStreaks: Boolean(parsed.hideStreaks),
+            undoneOnlyTop: Boolean(parsed.undoneOnlyTop),
+            hideOnboarding: Boolean(parsed.hideOnboarding),
+            sampleCleanupDismissed: Boolean(parsed.sampleCleanupDismissed),
+            allDoneDismissedDate: typeof parsed.allDoneDismissedDate === 'string' ? parsed.allDoneDismissedDate : null,
+            lastBackupAt: parsed.lastBackupAt || null,
+            backupNudgeDismissedAt: parsed.backupNudgeDismissedAt || null,
+            ...readViewPrefs(parsed),
+            recipes: res.recipes
+          });
+        } catch (e) {
+          try { localStorage.setItem(CORRUPTED_BACKUP_KEY, raw); } catch (err) {}
+          showTopAlert(
+            `保存データの読み込みに失敗したため別領域へ退避しました（${e.message}）。`,
+            '退避データをダウンロード',
+            () => {
+              const blob = new Blob([raw], { type: 'text/plain' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a'); a.href = url; a.download = 'tiny-habits-corrupted-raw.txt';
+              document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+            }
+          );
+          return { ...defaultState, recipes: [] };
+        }
+      }
+
+      function saveState() {
+        state.schemaVersion = SCHEMA_VERSION;
+        state.appVersion = APP_VERSION;
+        state.updatedAt = new Date().toISOString();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (e) { showTopAlert('ブラウザへの保存に失敗しました。容量上限やプライベートモードを確認し、JSONを書き出してください。'); }
+      }
+
+      let state = loadState();
+      function detectTimingByClock() {
+        const h = new Date().getHours();
+        if (h >= 5 && h < 11) return 'morning';
+        if (h >= 11 && h < 17) return 'daytime';
+        return 'night';
+      }
+
+      let currentFilter = 'all';
+      let currentCatFilter = 'all';
+      let statusFilter = 'all';
+      let searchQuery = '';
+      let lastGroupKeys = [];
+      let selectedReviewId = null;
+      let activeReviewSeg = 'eval';
+      let activeManageSeg = 'organize';
+
+      if (state.autoSelectTiming && state.groupBy === 'time' && state.recipes.filter((r) => !r.archived).length > 5) {
+        const nowKey = detectTimingByClock();
+        TIMING_KEYS.forEach((k) => {
+          if (k !== nowKey && k !== 'anytime') state.collapsedGroups['time:' + k] = true;
+          else delete state.collapsedGroups['time:' + k];
+        });
+      }
+
+      let expandedCardIds = {};
+      let openDayMenu = null;
+      let pendingDeleteId = null;
+      let pendingOverwriteMissId = null;
+      let inlineBannerById = {};
+      let lastCompletedId = null;
+      let undoCallback = null;
+      let toastTimer = null;
+      let lastFocusedBeforeModal = null;
+      let pendingImportPayload = null;
+
+      function getLogicalDate(offsetDays = 0) {
+        const base = new Date();
+        const shifted = new Date(base.getTime() - state.cutoffHour * 60 * 60 * 1000);
+        shifted.setDate(shifted.getDate() + offsetDays);
+        const y = shifted.getFullYear();
+        const m = String(shifted.getMonth() + 1).padStart(2, '0');
+        const d = String(shifted.getDate()).padStart(2, '0');
+        return { key: `${y}-${m}-${d}`, label: `${shifted.getMonth() + 1}/${shifted.getDate()}` };
+      }
+
+      function getPastDays(count) {
+        const arr = [];
+        for (let i = -(count - 1); i <= 0; i++) arr.push(getLogicalDate(i));
+        return arr;
+      }
+
+      function isMilestoneCount(total) {
+        return total === 1 || total === 10 || total === 30 || total === 50 || (total >= 100 && total % 50 === 0);
+      }
+      function nextMilestoneFor(total) {
+        const fixed = MILESTONES.find((m) => m > total);
+        return fixed || (Math.floor(total / 50) * 50 + 50);
+      }
+      function prevMilestoneBase(total) {
+        let base = 0;
+        for (const m of [0, 1, 10, 30, 50, 100]) { if (total >= m) base = m; }
+        return total >= 100 ? Math.floor(total / 50) * 50 : base;
+      }
+
+      function calcStats(logs, todayKey, recipe = null) {
+        const entries = Object.entries(logs || {}).filter(([, v]) => v === 'done').map(([k]) => k).sort();
+        const total = entries.length;
+        let bestStreak = 0, run = 0, prevDt = null;
+        for (const k of entries) {
+          const dt = new Date(k + 'T00:00:00');
+          if (prevDt) {
+            const diff = Math.round((dt - prevDt) / (1000 * 60 * 60 * 24));
+            run = diff === 1 ? run + 1 : 1;
+          } else run = 1;
+          if (run > bestStreak) bestStreak = run;
+          prevDt = dt;
+        }
+        const isPausedNow = Boolean(recipe && (recipe.paused || isPausedOnDate(recipe, todayKey)));
+        let currentStreak = 0;
+        const todayDone = Boolean(logs && logs[todayKey] === 'done');
+        const todayPaused = Boolean(recipe && isPausedOnDate(recipe, todayKey));
+        let checkOffset = (todayDone || todayPaused) ? 0 : -1;
+        let steps = 0;
+        while (steps < 3650) {
+          const k = getLogicalDate(checkOffset).key;
+          if (logs && logs[k] === 'done') {
+            currentStreak++;
+            checkOffset--;
+          } else if (recipe && isPausedOnDate(recipe, k)) {
+            checkOffset--;
+          } else {
+            break;
+          }
+          steps++;
+        }
+        const nextM = nextMilestoneFor(total);
+        const prevM = prevMilestoneBase(total);
+        const progressPct = nextM > prevM ? Math.min(100, Math.round(((total - prevM) / (nextM - prevM)) * 100)) : 0;
+
+        let done7 = 0, done30 = 0, eligible7 = 0, eligible30 = 0;
+        for (let i = -29; i <= 0; i++) {
+          const k = getLogicalDate(i).key;
+          const pausedDay = Boolean(recipe && isPausedOnDate(recipe, k));
+          if (!pausedDay) {
+            eligible30++;
+            if (i >= -6) eligible7++;
+          }
+          if (logs && logs[k] === 'done') {
+            done30++;
+            if (i >= -6) done7++;
+          }
+        }
+        return { total, bestStreak, currentStreak, nextM, progressPct, done7, done30, eligible7, eligible30, isPausedNow };
+      }
+
+      function latestScore(arr) {
+        return Array.isArray(arr) && arr.length > 0 ? arr[arr.length - 1].score : null;
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function formatRecipeSentence(r) {
+        const cel = r.celebration && r.celebration.trim() ? `。そのあと、${r.celebration}。` : '。';
+        return `「${r.anchor}、${r.behavior}${cel}」`;
+      }
+
+      function showToast(msg, onUndo = null, undoLabel = '元に戻す') {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-message').textContent = msg;
+        const undoBtn = document.getElementById('toast-undo-btn');
+        undoCallback = onUndo;
+        undoBtn.textContent = undoLabel;
+        undoBtn.classList.toggle('hidden', !onUndo);
+        toast.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.classList.add('hidden'); undoCallback = null; }, onUndo ? 5500 : 2800);
+      }
+
+      document.getElementById('toast-undo-btn').addEventListener('click', () => {
+        if (undoCallback) { undoCallback(); undoCallback = null; document.getElementById('toast').classList.add('hidden'); }
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('レシピ文をコピーしました')).catch(() => fallbackCopy(text));
+        } else fallbackCopy(text);
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('レシピ文をコピーしました'); } catch (e) { showToast('コピーできませんでした'); }
+        document.body.removeChild(ta);
+      }
+
+      function setReviewSeg(seg) {
+        activeReviewSeg = seg === 'archive' ? 'archive' : 'eval';
+        document.getElementById('subview-review-eval').classList.toggle('hidden', activeReviewSeg !== 'eval');
+        document.getElementById('subview-review-archive').classList.toggle('hidden', activeReviewSeg !== 'archive');
+        document.getElementById('seg-review-eval').setAttribute('aria-selected', String(activeReviewSeg === 'eval'));
+        document.getElementById('seg-review-archive').setAttribute('aria-selected', String(activeReviewSeg === 'archive'));
+        if (activeReviewSeg === 'eval') renderReview();
+      }
+
+      function setManageSeg(seg) {
+        activeManageSeg = seg === 'settings' ? 'settings' : 'organize';
+        document.getElementById('subview-manage-organize').classList.toggle('hidden', activeManageSeg !== 'organize');
+        document.getElementById('subview-manage-settings').classList.toggle('hidden', activeManageSeg !== 'settings');
+        document.getElementById('seg-manage-organize').setAttribute('aria-selected', String(activeManageSeg === 'organize'));
+        document.getElementById('seg-manage-settings').setAttribute('aria-selected', String(activeManageSeg === 'settings'));
+      }
+
+      function switchTab(tabName) {
+        openDayMenu = null;
+        let target = tabName;
+        if (tabName === 'archive') {
+          target = 'review';
+          setReviewSeg('archive');
+        } else if (tabName === 'settings') {
+          target = 'manage';
+          setManageSeg('settings');
+        }
+        ['tracker', 'builder', 'review', 'manage'].forEach((t) => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== target);
+          document.getElementById(`tab-${t}`).setAttribute('aria-selected', String(t === target));
+        });
+        if (target === 'review' && activeReviewSeg === 'eval') renderReview();
+      }
+
+      function renderSoundButton() {
+        const btn = document.getElementById('sound-toggle-btn');
+        btn.setAttribute('aria-pressed', String(state.soundEnabled));
+        btn.innerHTML = `${svgIcon(state.soundEnabled ? 'volOn' : 'volOff', 16)}<span>${state.soundEnabled ? '音ON' : '音OFF'}</span>`;
+      }
+      document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled; saveState(); renderSoundButton();
+        if (state.soundEnabled) playChime('normal');
+      });
+
+      // Categories / Filter / Group
+      function getCategory(id) { return id ? (state.categories.find((c) => c.id === id) || null) : null; }
+      function addCategory(name) {
+        const nm = String(name || '').trim().slice(0, 20);
+        if (!nm) return null;
+        const dup = state.categories.find((c) => c.name.toLowerCase() === nm.toLowerCase());
+        if (dup) return dup;
+        const used = state.categories.map((c) => c.color);
+        let color = state.categories.length % CAT_COLORS;
+        for (let i = 0; i < CAT_COLORS; i++) { if (!used.includes(i)) { color = i; break; } }
+        const cat = { id: 'cat-' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), name: nm, color };
+        state.categories.push(cat);
+        return cat;
+      }
+      function catTagHtml(r) {
+        const c = getCategory(r.categoryId);
+        return c ? `<span class="tag cat-c${c.color}">${escapeHtml(c.name)}</span>` : '';
+      }
+      function isFilterActive() {
+        return currentFilter !== 'all' || currentCatFilter !== 'all' || statusFilter !== 'all' || searchQuery !== '';
+      }
+      function clearFilters() {
+        currentFilter = 'all'; currentCatFilter = 'all'; statusFilter = 'all'; searchQuery = '';
+        document.getElementById('search-input').value = '';
+      }
+      function matchesCategory(r, filterVal) {
+        if (filterVal === 'all') return true;
+        const cid = getCategory(r.categoryId) ? r.categoryId : '';
+        return filterVal === '__none__' ? cid === '' : cid === filterVal;
+      }
+      function matchesQuery(r, q) {
+        if (!q) return true;
+        const c = getCategory(r.categoryId);
+        return [r.anchor, r.behavior, r.celebration, r.purpose, r.memo, c ? c.name : ''].join(' ').toLowerCase().includes(q.toLowerCase());
+      }
+      function recipeMatches(r, today) {
+        if (currentFilter !== 'all' && (r.timing || 'anytime') !== currentFilter) return false;
+        if (!matchesCategory(r, currentCatFilter)) return false;
+        const done = Boolean(r.logs && r.logs[today.key] === 'done');
+        if (statusFilter === 'undone' && (done || r.paused)) return false;
+        if (statusFilter === 'done' && !done) return false;
+        return matchesQuery(r, searchQuery);
+      }
+      function buildGroups(list) {
+        if (state.groupBy === 'none') return [{ key: 'all', items: list }];
+        if (state.groupBy === 'category') {
+          const groups = state.categories.map((c) => ({ key: 'cat:' + c.id, label: c.name, items: [] }));
+          const none = { key: 'cat:', label: '未分類', items: [] };
+          list.forEach((r) => { const g = groups.find((x) => x.key === 'cat:' + r.categoryId); (g || none).items.push(r); });
+          return groups.concat([none]).filter((g) => g.items.length > 0);
+        }
+        return TIMING_KEYS.map((k) => ({ key: 'time:' + k, label: TIMING_LABELS[k], timing: k, items: list.filter((r) => (r.timing || 'anytime') === k) })).filter((g) => g.items.length > 0);
+      }
+      function isCountableRecipe(r, excludeSample) { return !r.paused && (!excludeSample || !r.isSample); }
+
+      function renderGroup(g, today, past7, past30, excludeSample) {
+        if (g.key === 'all') return g.items.map((r) => renderCard(r, today, past7, past30)).join('');
+        const countable = g.items.filter((r) => isCountableRecipe(r, excludeSample));
+        const done = countable.filter((r) => r.logs && r.logs[today.key] === 'done').length;
+        const total = countable.length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        const collapsed = !searchQuery && Boolean(state.collapsedGroups[g.key]);
+        const allDone = total > 0 && done === total;
+        const isNow = g.timing && g.timing !== 'anytime' && g.timing === detectTimingByClock();
+        const bodyId = 'gb-' + g.key.replace(/[^a-zA-Z0-9_-]/g, '_');
+        return `
+          <section class="group">
+            <button type="button" class="group-head ${allDone ? 'all-done' : ''}" data-action="toggle-group" data-group="${escapeHtml(g.key)}" data-focus-id="grp-${escapeHtml(g.key)}" aria-expanded="${String(!collapsed)}" aria-controls="${bodyId}">
+              <span class="group-chev">${svgIcon(collapsed ? 'chevronRight' : 'chevronDown', 18)}</span>
+              <span class="group-title">${escapeHtml(g.label)}</span>
+              ${isNow ? '<span class="tag teal">いま</span>' : ''}
+              ${allDone ? '<span class="tag teal" style="background:var(--teal); color:#fff;">クリア!</span>' : ''}
+              <span class="group-count">${total === 0 ? '休止中' : `${done} / ${total}`}</span>
+              <span class="group-bar" aria-hidden="true"><span style="width:${pct}%;"></span></span>
+            </button>
+            ${collapsed ? '' : `<div id="${bodyId}" class="group-body">${g.items.map((r) => renderCard(r, today, past7, past30)).join('')}</div>`}
+          </section>
+        `;
+      }
+
+      function renderFilterUi(activeRecipes) {
+        if (currentCatFilter !== 'all' && currentCatFilter !== '__none__' && !getCategory(currentCatFilter)) currentCatFilter = 'all';
+        const cnt = (fn) => activeRecipes.filter(fn).length;
+        const chip = (kind, val, label, n, pressed) =>
+          `<button type="button" data-filter-kind="${kind}" data-filter="${escapeHtml(val)}" data-focus-id="f-${kind}-${escapeHtml(val)}" aria-pressed="${String(pressed)}" class="filter-btn">${escapeHtml(label)}<span class="count">${n}</span></button>`;
+        document.getElementById('filter-timing').innerHTML =
+          chip('timing', 'all', 'すべて', activeRecipes.length, currentFilter === 'all') +
+          TIMING_KEYS.map((k) => chip('timing', k, TIMING_LABELS[k], cnt((r) => (r.timing || 'anytime') === k), currentFilter === k)).join('');
+        const uncat = cnt((r) => !getCategory(r.categoryId));
+        document.getElementById('filter-category').innerHTML =
+          chip('cat', 'all', 'すべて', activeRecipes.length, currentCatFilter === 'all') +
+          state.categories.map((c) => chip('cat', c.id, c.name, cnt((r) => r.categoryId === c.id), currentCatFilter === c.id)).join('') +
+          (uncat > 0 ? chip('cat', '__none__', '未分類', uncat, currentCatFilter === '__none__') : '');
+        const n = (currentFilter !== 'all' ? 1 : 0) + (currentCatFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (searchQuery ? 1 : 0);
+        const badge = document.getElementById('filter-badge');
+        badge.textContent = `${n}件適用中`;
+        badge.classList.toggle('hidden', n === 0);
+      }
+
+      function setOptions(el, opts, fallback) {
+        const prev = el.value;
+        el.innerHTML = opts.map(([v, l]) => `<option value="${escapeHtml(v)}">${escapeHtml(l)}</option>`).join('');
+        el.value = opts.some(([v]) => v === prev) ? prev : fallback;
+      }
+      function categoryOptions(withNew) {
+        const opts = [['', '未分類']].concat(state.categories.map((c) => [c.id, c.name]));
+        if (withNew) opts.push(['__new__', '＋ 新しいカテゴリを作る…']);
+        return opts;
+      }
+      function syncCategorySelects() {
+        setOptions(document.getElementById('input-category'), categoryOptions(true), '');
+        setOptions(document.getElementById('adjust-category'), categoryOptions(false), '');
+        toggleNewCatInput();
+      }
+      function toggleNewCatInput() {
+        document.getElementById('input-category-new').classList.toggle('hidden', document.getElementById('input-category').value !== '__new__');
+      }
+
+      function renderAll(preserveFocusId = null) {
+        const today = getLogicalDate(0);
+        const past7 = getPastDays(7);
+        const past30 = getPastDays(30);
+        const activeRecipes = state.recipes.filter((r) => !r.archived);
+        const archivedRecipes = state.recipes.filter((r) => r.archived);
+
+        renderSoundButton();
+        document.getElementById('header-logical-date').textContent = `対象日：${today.label}（切替 ${state.cutoffHour}:00）· v7.1`;
+        const excludeSampleFromCount = activeRecipes.some((r) => !r.paused && !r.isSample);
+        const denominatorList = activeRecipes.filter((r) => isCountableRecipe(r, excludeSampleFromCount));
+        let doneToday = 0;
+        denominatorList.forEach((r) => { if (r.logs && r.logs[today.key] === 'done') doneToday++; });
+        let grandTotal = 0;
+        state.recipes.forEach((r) => { grandTotal += calcStats(r.logs, today.key).total; });
+
+        document.getElementById('header-today-count').textContent = `${doneToday} / ${denominatorList.length}`;
+        document.getElementById('header-total-count').textContent = `${grandTotal}回`;
+        document.getElementById('header-total-pill').classList.toggle('hidden', state.hideStreaks);
+        document.getElementById('archive-badge').textContent = String(archivedRecipes.length);
+
+        const isAllDoneToday = denominatorList.length > 0 && doneToday === denominatorList.length;
+        document.getElementById('header-progress-pill').className = isAllDoneToday ? 'pill all-done' : 'pill teal';
+
+        // Strict single top-banner priority
+        const showAllDone = isAllDoneToday && state.allDoneDismissedDate !== today.key;
+        const daysSinceBackup = state.lastBackupAt ? (Date.now() - state.lastBackupAt) / (1000 * 60 * 60 * 24) : 0;
+        const daysSinceDismiss = state.backupNudgeDismissedAt ? (Date.now() - state.backupNudgeDismissedAt) / (1000 * 60 * 60 * 24) : 999;
+        const needBackupNudge = (grandTotal >= 10 && !state.lastBackupAt && daysSinceDismiss > 7) || (grandTotal > 0 && state.lastBackupAt !== null && daysSinceBackup > 30 && daysSinceDismiss > 7);
+        const hasSampleAndCustom = activeRecipes.some((r) => r.isSample) && activeRecipes.some((r) => !r.isSample);
+        const showSampleCleanup = hasSampleAndCustom && !state.sampleCleanupDismissed;
+        const showOnboarding = !state.hideOnboarding;
+
+        let activeTopBanner = null;
+        if (showAllDone) activeTopBanner = 'all-done';
+        else if (needBackupNudge) activeTopBanner = 'backup';
+        else if (showSampleCleanup) activeTopBanner = 'sample';
+        else if (showOnboarding) activeTopBanner = 'onboarding';
+
+        document.getElementById('all-done-banner').classList.toggle('hidden', activeTopBanner !== 'all-done');
+        document.getElementById('backup-nudge-banner').classList.toggle('hidden', activeTopBanner !== 'backup');
+        if (activeTopBanner === 'backup') {
+          document.getElementById('backup-nudge-text').textContent = `累計${grandTotal}回の記録を守るため、JSONバックアップを書き出しておきませんか？`;
+        }
+        document.getElementById('sample-cleanup-banner').classList.toggle('hidden', activeTopBanner !== 'sample');
+        document.getElementById('onboarding-banner').classList.toggle('hidden', activeTopBanner !== 'onboarding');
+
+        syncCategorySelects();
+        renderFilterUi(activeRecipes);
+        document.getElementById('toggle-undone-only').checked = state.undoneOnlyTop;
+        document.getElementById('toggle-compact').checked = state.compactView;
+        document.querySelectorAll('[data-groupby]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-groupby') === state.groupBy)));
+        document.querySelectorAll('[data-status]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-status') === statusFilter)));
+        if (isFilterActive()) document.getElementById('toolbar-shell').open = true;
+
+        // Settings sync
+        document.getElementById('cutoff-hour-select').value = String(state.cutoffHour);
+        document.getElementById('auto-timing-checkbox').checked = state.autoSelectTiming;
+        document.getElementById('effects-level-select').value = state.effectsLevel;
+        document.getElementById('hide-streaks-checkbox').checked = state.hideStreaks;
+        document.getElementById('last-backup-text').textContent = state.lastBackupAt
+          ? `最終バックアップ：${new Date(state.lastBackupAt).toLocaleString('ja-JP')}`
+          : '最終バックアップ：まだ書き出されていません';
+        document.getElementById('schema-meta-text').textContent = `データ形式 v${state.schemaVersion} / アプリ v${state.appVersion}`;
+        let hasPreImportBackup = false;
+        try { hasPreImportBackup = Boolean(localStorage.getItem(PRE_IMPORT_BACKUP_KEY)); } catch (e) {}
+        document.getElementById('pre-import-backup-wrap').classList.toggle('hidden', !hasPreImportBackup);
+
+        // Filter & Sort (preserves manual order from Manage tab)
+        let visible = activeRecipes.filter((r) => recipeMatches(r, today));
+        visible.sort((a, b) => {
+          if (state.undoneOnlyTop) {
+            const aDone = a.logs && a.logs[today.key] === 'done' ? 1 : 0;
+            const bDone = b.logs && b.logs[today.key] === 'done' ? 1 : 0;
+            if (aDone !== bDone) return aDone - bDone;
+          }
+          return (a.paused ? 1 : 0) - (b.paused ? 1 : 0);
+        });
+
+        const container = document.getElementById('recipes-container');
+        container.classList.toggle('grouped', state.groupBy !== 'none');
+        if (visible.length === 0) {
+          lastGroupKeys = [];
+          const msg = activeRecipes.length === 0 ? 'アクティブなレシピがありません。' : '条件に合うレシピがありません。';
+          const btns = activeRecipes.length === 0
+            ? '<button type="button" data-action="go-builder" class="btn btn-primary">新しいレシピを作る</button><button type="button" data-action="load-sample" class="btn btn-secondary">サンプルを読み込む</button>'
+            : '<button type="button" data-action="clear-filters" class="btn btn-secondary">絞り込みを解除</button>';
+          container.innerHTML = `<div class="card" style="text-align:center; padding:28px 16px; border-style:dashed;"><p style="margin:0 0 12px; font-size:14px; color:var(--ink2);">${msg}</p><div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">${btns}</div></div>`;
+        } else {
+          const groups = buildGroups(visible);
+          lastGroupKeys = groups.map((g) => g.key).filter((k) => k !== 'all');
+          container.innerHTML = groups.map((g) => renderGroup(g, today, past7, past30, excludeSampleFromCount)).join('');
+        }
+
+        const filteredNow = isFilterActive();
+        const hasGroups = state.groupBy !== 'none' && lastGroupKeys.length > 1;
+        document.getElementById('result-summary').classList.toggle('hidden', !(filteredNow || hasGroups));
+        document.getElementById('result-summary-text').textContent = filteredNow ? `全${activeRecipes.length}件中 ${visible.length}件を表示中` : `${activeRecipes.length}件のレシピ`;
+        document.getElementById('clear-filters-btn').classList.toggle('hidden', !filteredNow);
+        document.getElementById('expand-all-btn').classList.toggle('hidden', !hasGroups);
+        document.getElementById('collapse-all-btn').classList.toggle('hidden', !hasGroups);
+
+        renderArchive(archivedRecipes, today);
+        renderManage();
+        renderCategoryManager();
+        if (!document.getElementById('view-review').classList.contains('hidden') && activeReviewSeg === 'eval') renderReview();
+        lastCompletedId = null;
+
+        if (preserveFocusId) {
+          const el = document.querySelector(`[data-focus-id="${CSS.escape(preserveFocusId)}"]`);
+          if (el) el.focus();
+        }
+      }
+
+      function renderCard(r, today, past7, past30) {
+        const logs = r.logs || {};
+        const isDoneToday = logs[today.key] === 'done';
+        const isMissToday = logs[today.key] === 'miss';
+        const stats = calcStats(logs, today.key, r);
+        const isExpanded = Boolean(expandedCardIds[r.id]);
+        const justCompleted = lastCompletedId === r.id;
+        const aType = ANCHOR_TYPES[r.anchorType] ? ANCHOR_TYPES[r.anchorType].label : '行動アンカー';
+
+        if (isDoneToday && !isExpanded) {
+          const banner = inlineBannerById[r.id]
+            ? `<div class="card-banner praise" style="margin-top:10px;">
+                 <div>
+                   <strong>${escapeHtml(inlineBannerById[r.id].text)}</strong>
+                   ${r.celebration ? `<div class="shine-phrase">「${escapeHtml(r.celebration)}」</div>` : ''}
+                 </div>
+                 ${state.hideStreaks ? '' : `<span class="tag teal">累計 ${stats.total}回</span>`}
+               </div>`
+            : '';
+          return `
+            <article class="card is-done ${justCompleted ? 'pulse-once' : ''}">
+              <div class="done-compact-row">
+                <div class="done-compact-main">
+                  <span class="done-check-badge">${svgIcon('check', 16)}</span>
+                  <div class="done-compact-text">${escapeHtml(r.behavior)}${state.hideStreaks ? '' : `<span class="done-compact-sub">累計 ${stats.total}回</span>`}</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:2px;">
+                  <button type="button" data-action="undo-today" data-id="${escapeHtml(r.id)}" data-focus-id="undo-${escapeHtml(r.id)}" class="btn-ghost">取り消す</button>
+                  <button type="button" data-action="toggle-expand" data-id="${escapeHtml(r.id)}" data-focus-id="exp-${escapeHtml(r.id)}" aria-expanded="false" class="btn-icon" aria-label="詳細を開く">${svgIcon('chevronDown', 18)}</button>
+                </div>
+              </div>
+              ${banner}
+            </article>
+          `;
+        }
+
+        // Single priority banner (NO auto 2-day shrink, NO auto 14-day graduation!)
+        let activeBannerHtml = '';
+        if (inlineBannerById[r.id]) {
+          const b = inlineBannerById[r.id];
+          activeBannerHtml = b.type === 'praise'
+            ? `<div class="card-banner praise">
+                 <div>
+                   <strong>${escapeHtml(b.text)}</strong>
+                   ${r.celebration ? `<div class="shine-phrase">「${escapeHtml(r.celebration)}」</div>` : ''}
+                 </div>
+                 ${state.hideStreaks ? '' : `<span class="tag teal">累計 ${stats.total}回</span>`}
+               </div>`
+            : `<div class="card-banner miss">
+                 <span>${escapeHtml(b.text)}</span>
+                 <button type="button" data-action="adjust" data-id="${escapeHtml(r.id)}" class="btn btn-amber btn-sm">原因を選んで見直す（任意）</button>
+               </div>`;
+        } else if (!r.rehearsed) {
+          activeBannerHtml = `
+            <div class="card-banner rehearse">
+              <span><strong>まずはリハーサル：</strong>本番の累計とは別に、今1回だけ試してみませんか？</span>
+              <button type="button" data-action="rehearse-now" data-id="${escapeHtml(r.id)}" class="btn btn-primary btn-sm" style="background:var(--indigo);">今すぐ1回試した！</button>
+            </div>`;
+        }
+
+        let detailsHtml = '';
+        if (isExpanded) {
+          const days7Html = past7.map((d) => {
+            const st = logs[d.key];
+            const circleCls = st === 'done' ? 'done' : st === 'miss' ? 'miss' : '';
+            const mark = st === 'done' ? '○' : st === 'miss' ? '−' : '・';
+            const stLabel = st === 'done' ? '達成' : st === 'miss' ? '見送り' : '未記録';
+            const isMenuOpen = openDayMenu && openDayMenu.id === r.id && openDayMenu.dayKey === d.key;
+            return `
+              <div class="day-cell">
+                <button type="button" data-action="open-day-menu" data-id="${escapeHtml(r.id)}" data-day="${escapeHtml(d.key)}" data-focus-id="day-${escapeHtml(r.id)}-${escapeHtml(d.key)}" aria-label="${escapeHtml(d.label)}（${stLabel}）を変更" class="day-btn ${d.key === today.key ? 'is-today' : ''}">
+                  <span class="day-label">${escapeHtml(d.label)}</span>
+                  <span class="day-circle ${circleCls}">${mark}</span>
+                </button>
+                ${isMenuOpen ? `
+                  <div class="day-menu" role="menu">
+                    <button type="button" data-action="set-day" data-id="${escapeHtml(r.id)}" data-day="${escapeHtml(d.key)}" data-val="done" style="color:var(--teal-hover);">○ 達成にする</button>
+                    <button type="button" data-action="set-day" data-id="${escapeHtml(r.id)}" data-day="${escapeHtml(d.key)}" data-val="miss" style="color:var(--amber);">− 見送りにする</button>
+                    <button type="button" data-action="set-day" data-id="${escapeHtml(r.id)}" data-day="${escapeHtml(d.key)}" data-val="clear" style="color:var(--mute);">・ 未記録に戻す</button>
+                  </div>` : ''}
+              </div>`;
+          }).join('');
+
+          const heatmapHtml = past30.map((d) => {
+            const st = logs[d.key];
+            return `<span class="heat-cell ${st === 'done' ? 'done' : st === 'miss' ? 'miss' : ''}" title="${escapeHtml(d.label)}"></span>`;
+          }).join('');
+
+          const deleteControl = pendingDeleteId === r.id
+            ? `<div style="display:flex; gap:6px;"><button type="button" data-action="confirm-delete" data-id="${escapeHtml(r.id)}" class="btn btn-danger btn-sm">削除確定</button><button type="button" data-action="cancel-delete" class="btn btn-secondary btn-sm">戻る</button></div>`
+            : `<button type="button" data-action="ask-delete" data-id="${escapeHtml(r.id)}" class="btn-ghost" style="color:var(--rose);">削除</button>`;
+
+          detailsHtml = `
+            <div class="card-details">
+              ${state.compactView ? `<p class="recipe-text" style="margin:0 0 12px; font-size:14px;">${escapeHtml(formatRecipeSentence(r))}</p>` : ''}
+              <div class="stats-grid" style="${state.hideStreaks ? 'grid-template-columns:repeat(2,minmax(0,1fr));' : ''}">
+                ${state.hideStreaks ? '' : `<div class="stat-box"><div class="stat-label">累計実行</div><div class="stat-val">${stats.total}回</div></div>`}
+                <div class="stat-box"><div class="stat-label">直近7日</div><div class="stat-val">${stats.done7}${stats.eligible7 < 7 ? `/${stats.eligible7}` : ''}日</div></div>
+                <div class="stat-box"><div class="stat-label">直近30日</div><div class="stat-val">${stats.done30}${stats.eligible30 < 30 ? `/${stats.eligible30}` : ''}日</div></div>
+                ${state.hideStreaks ? '' : `<div class="stat-box"><div class="stat-label">連続（参考）</div><div class="stat-val" style="${r.paused ? 'font-size:15px;' : ''}">${r.paused ? `休止中・前回${stats.currentStreak}日` : `${stats.currentStreak}日`}</div></div>`}
+              </div>
+              ${state.hideStreaks ? '' : `<div class="progress-wrap">
+                <div class="progress-head"><span>次の節目（${stats.nextM}回）まであと <strong>${stats.nextM - stats.total}回</strong></span><span>${stats.progressPct}%</span></div>
+                <div class="progress-track"><div class="progress-fill" style="width:${stats.progressPct}%;"></div></div>
+              </div>`}
+              <p style="margin:0 0 6px; font-size:13px; font-weight:600; color:var(--ink2);">直近7日間の修正（未記録は失敗ではありません）</p>
+              <div class="days-row">${days7Html}</div>
+              <p style="margin:0; font-size:13px; font-weight:600; color:var(--ink2);">直近30日間の記録状況</p>
+              <div class="heatmap-grid">${heatmapHtml}</div>
+              ${r.memo ? `<p style="margin:10px 0 0; font-size:13px; color:var(--ink2);">メモ：${escapeHtml(r.memo)}</p>` : ''}
+              <div class="detail-toolbar">
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" data-action="copy" data-id="${escapeHtml(r.id)}" class="btn btn-secondary btn-sm">コピー</button>
+                  <button type="button" data-action="duplicate" data-id="${escapeHtml(r.id)}" class="btn btn-secondary btn-sm">複製</button>
+                  <button type="button" data-action="adjust" data-id="${escapeHtml(r.id)}" class="btn btn-secondary btn-sm">編集・見直し</button>
+                  <button type="button" data-action="open-review" data-id="${escapeHtml(r.id)}" class="btn btn-secondary btn-sm">自己評価</button>
+                  <button type="button" data-action="open-grad" data-id="${escapeHtml(r.id)}" class="btn btn-secondary btn-sm">卒業チェック</button>
+                </div>
+                ${deleteControl}
+              </div>
+            </div>`;
+        }
+
+        const overwriteConfirm = pendingOverwriteMissId === r.id
+          ? `<span style="display:inline-flex; align-items:center; gap:8px; background:var(--amber-soft); padding:6px 10px; border-radius:8px; font-size:13px;">見送りに変更しますか？<button type="button" data-action="confirm-miss" data-id="${escapeHtml(r.id)}" style="font-weight:700; color:var(--amber); text-decoration:underline;">変更</button><button type="button" data-action="cancel-miss" style="color:var(--mute); text-decoration:underline;">戻す</button></span>`
+          : '';
+
+        if (state.compactView) {
+          return `
+            <article class="card compact ${r.paused ? 'is-paused' : ''}">
+              <div class="compact-row">
+                <button type="button" data-action="done-today" data-id="${escapeHtml(r.id)}" data-focus-id="done-${escapeHtml(r.id)}" class="check-circle" aria-label="今日できた：${escapeHtml(r.behavior)}">${svgIcon('check', 20)}</button>
+                <div class="compact-main">
+                  <div class="compact-title">${escapeHtml(r.behavior)}</div>
+                  <div class="compact-sub">${escapeHtml(r.anchor)}</div>
+                  <div class="tag-row" style="margin:4px 0 0;">
+                    <span class="tag">${escapeHtml(aType)}</span>
+                    ${catTagHtml(r)}
+                    ${r.isSample ? '<span class="tag indigo">サンプル例</span>' : ''}
+                    ${r.paused ? '<span class="tag amber">休止中</span>' : ''}
+                    ${isMissToday ? '<span class="tag amber">今日は見送り</span>' : ''}
+                    ${state.hideStreaks ? '' : `<span class="tag teal">累計 ${stats.total}回</span>`}
+                  </div>
+                </div>
+                <div class="compact-side">
+                  ${isMissToday ? '' : `<button type="button" data-action="miss-today" data-id="${escapeHtml(r.id)}" class="btn-ghost">見送り</button>`}
+                  <button type="button" data-action="toggle-expand" data-id="${escapeHtml(r.id)}" data-focus-id="exp-${escapeHtml(r.id)}" aria-expanded="${String(isExpanded)}" class="btn-icon" aria-label="${isExpanded ? '詳細を閉じる' : '詳細を開く'}">${svgIcon(isExpanded ? 'chevronUp' : 'more', 20)}</button>
+                </div>
+              </div>
+              ${activeBannerHtml}
+              ${detailsHtml}
+            </article>`;
+        }
+
+        return `
+          <article class="card ${r.paused ? 'is-paused' : ''} ${justCompleted ? 'pulse-once' : ''}">
+            <div class="card-top">
+              <div style="flex:1;">
+                <div class="tag-row">
+                  <span class="tag">${escapeHtml(TIMING_LABELS[r.timing] || 'いつでも')}</span>
+                  <span class="tag">${escapeHtml(aType)}</span>
+                  ${catTagHtml(r)}
+                  ${r.isSample ? '<span class="tag indigo">サンプル例</span>' : ''}
+                  ${r.paused ? '<span class="tag amber">休止中</span>' : ''}
+                  ${state.hideStreaks ? '' : `<span class="tag teal">累計 ${stats.total}回</span>`}
+                </div>
+                <p class="recipe-text">
+                  「<span class="recipe-anchor">${escapeHtml(r.anchor)}</span>、<span class="recipe-behavior">${escapeHtml(r.behavior)}</span>${r.celebration ? `。そのあと、<span class="recipe-celebration">${escapeHtml(r.celebration)}</span>。` : '。'}」
+                </p>
+                ${r.purpose ? `<p class="recipe-purpose">目的：${escapeHtml(r.purpose)}</p>` : ''}
+                ${state.hideStreaks ? '' : `<div class="mini-progress" aria-label="次の節目までの進捗">
+                  <div class="mini-track"><div class="mini-fill" style="width:${stats.progressPct}%;"></div></div>
+                  <span>${r.paused ? `休止中・前回${stats.currentStreak}日` : `節目(${stats.nextM}回)まであと${stats.nextM - stats.total}回`}</span>
+                </div>`}
+              </div>
+              <button type="button" data-action="toggle-expand" data-id="${escapeHtml(r.id)}" data-focus-id="exp-${escapeHtml(r.id)}" aria-expanded="${String(isExpanded)}" class="btn-icon" aria-label="${isExpanded ? '詳細を閉じる' : '詳細と統計を開く'}">${svgIcon(isExpanded ? 'chevronUp' : 'more', 20)}</button>
+            </div>
+            <div class="card-actions-row">
+              <div class="action-buttons">
+                <button type="button" data-action="done-today" data-id="${escapeHtml(r.id)}" data-focus-id="done-${escapeHtml(r.id)}" class="btn btn-primary">${svgIcon('sparkles', 16)}${isDoneToday ? '今日クリア済み' : '今日できた！'}</button>
+                <button type="button" data-action="miss-today" data-id="${escapeHtml(r.id)}" class="btn btn-secondary" style="${isMissToday ? 'border-color:#f59e0b; background:var(--amber-soft); color:var(--amber);' : ''}">今日は見送り</button>
+                ${overwriteConfirm}
+              </div>
+            </div>
+            ${activeBannerHtml}
+            ${detailsHtml}
+          </article>`;
+      }
+
+      // Growth & Review View
+      function renderLineChart(title, arr, color, kindKey = '') {
+        if (!arr || arr.length === 0) {
+          return `<div class="chart-box"><p class="chart-title">${escapeHtml(title)}</p><p class="field-hint" style="margin:0;">まだ評価データがありません。上のフォームから最初の自己評価を記録すると推移が表示されます。</p></div>`;
+        }
+        const W = 420, H = 130, PL = 28, PR = 16, PT = 16, PB = 26;
+        const iw = W - PL - PR, ih = H - PT - PB;
+        const pts = arr.slice(-12);
+        const xFor = (i) => pts.length === 1 ? PL + iw / 2 : PL + (i / (pts.length - 1)) * iw;
+        const yFor = (s) => PT + ih - ((s - 1) / 4) * ih;
+        const polyline = pts.map((p, i) => `${xFor(i).toFixed(1)},${yFor(p.score).toFixed(1)}`).join(' ');
+        const grid = [1, 3, 5].map((v) => `<line x1="${PL}" y1="${yFor(v)}" x2="${W - PR}" y2="${yFor(v)}" stroke="#e2e8f0" stroke-width="1"/><text x="${PL - 6}" y="${yFor(v) + 4}" text-anchor="end" font-size="11" fill="#64748b">${v}</text>`).join('');
+        const dots = pts.map((p, i) => `<circle cx="${xFor(i)}" cy="${yFor(p.score)}" r="4" fill="${color}"><title>${escapeHtml(p.date)}: ${p.score}</title></circle>`).join('');
+        const labels = pts.map((p, i) => (pts.length <= 6 || i === 0 || i === pts.length - 1) ? `<text x="${xFor(i)}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="#64748b">${escapeHtml(p.date.slice(5))}</text>` : '').join('');
+        const delBtn = kindKey ? `<button type="button" class="btn-ghost" style="min-height:28px; padding:2px 8px; font-size:12px; color:var(--mute);" data-delete-latest="${escapeHtml(kindKey)}">最新1件を取り消す</button>` : '';
+        return `<div class="chart-box"><div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;"><p class="chart-title" style="margin:0;">${escapeHtml(title)}（最新：${pts[pts.length - 1].score} / 5）</p>${delBtn}</div><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${escapeHtml(title)}推移グラフ">${grid}<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${polyline}"/>${dots}${labels}</svg></div>`;
+      }
+
+      function renderReview() {
+        const today = getLogicalDate(0);
+        const active = state.recipes.filter((r) => !r.archived);
+        const archived = state.recipes.filter((r) => r.archived);
+        let totalRuns = 0, total7 = 0, total30 = 0;
+        state.recipes.forEach((r) => {
+          const st = calcStats(r.logs, today.key, r);
+          totalRuns += st.total; total7 += st.done7; total30 += st.done30;
+        });
+
+        document.getElementById('review-summary-grid').innerHTML = state.hideStreaks
+          ? `
+          <div class="stat-box"><div class="stat-label">現役レシピ</div><div class="stat-val">${active.length}件</div></div>
+          <div class="stat-box"><div class="stat-label">卒業した習慣</div><div class="stat-val">${archived.length}件</div></div>
+          `
+          : `
+          <div class="stat-box"><div class="stat-label">現役レシピ</div><div class="stat-val">${active.length}件</div></div>
+          <div class="stat-box"><div class="stat-label">卒業した習慣</div><div class="stat-val">${archived.length}件</div></div>
+          <div class="stat-box"><div class="stat-label">累計実行</div><div class="stat-val">${totalRuns}回</div></div>
+          <div class="stat-box"><div class="stat-label">直近7日 / 30日</div><div class="stat-val">${total7} / ${total30}</div></div>
+          `;
+        document.getElementById('review-summary-grid').style.gridTemplateColumns = state.hideStreaks ? 'repeat(2, minmax(0, 1fr))' : '';
+
+        const sel = document.getElementById('review-recipe-select');
+        const allList = state.recipes;
+        if (allList.length === 0) {
+          sel.innerHTML = '<option value="">レシピがありません</option>';
+          document.getElementById('review-detail-body').innerHTML = '<p class="field-hint">レシピを作成すると、ここで自動性・負担感・アンカー安定性を振り返れます。</p>';
+        } else {
+          if (!selectedReviewId || !allList.some((r) => r.id === selectedReviewId)) selectedReviewId = allList[0].id;
+          sel.innerHTML = allList.map((r) => `<option value="${escapeHtml(r.id)}"${r.id === selectedReviewId ? ' selected' : ''}>${escapeHtml(r.behavior)}${r.archived ? '（卒業）' : ''}</option>`).join('');
+          const r = allList.find((x) => x.id === selectedReviewId);
+          const prevAuto = latestScore(r.automaticityHistory);
+          const prevBurd = latestScore(r.burdenHistory);
+          const prevStab = latestScore(r.anchorStabilityHistory);
+          const refLabel = (v) => v ? `（前回：${v}/5）` : '（前回：なし）';
+
+          const scaleButtons = (kind, scaleMap) => `
+            <div class="scale-row" data-scale-kind="${kind}">
+              ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="scale-btn" data-scale-val="${n}" aria-pressed="false" title="${escapeHtml(scaleMap[n])}">${n}</button>`).join('')}
+            </div>
+            <p class="scale-desc" id="desc-${kind}">未選択（記録する項目だけタップ）</p>
+          `;
+
+          document.getElementById('review-detail-body').innerHTML = `
+            <form id="eval-form" style="margin-top:12px; padding:14px; background:var(--bg); border:1px solid var(--border); border-radius:12px;">
+              <input type="hidden" id="eval-auto" value="0" />
+              <input type="hidden" id="eval-burd" value="0" />
+              <input type="hidden" id="eval-stab" value="0" />
+              <div class="field"><label>自動性（意識せずできるか） <span style="font-weight:400; color:var(--mute); font-size:12.5px;">${refLabel(prevAuto)}</span></label>${scaleButtons('auto', AUTO_SCALE)}</div>
+              <div class="field"><label>負担感（5ほど負担が少ない） <span style="font-weight:400; color:var(--mute); font-size:12.5px;">${refLabel(prevBurd)}</span></label>${scaleButtons('burd', BURDEN_SCALE)}</div>
+              <div class="field"><label>アンカー安定性（きっかけを認識できるか） <span style="font-weight:400; color:var(--mute); font-size:12.5px;">${refLabel(prevStab)}</span></label>${scaleButtons('stab', STABILITY_SCALE)}</div>
+              <div class="field"><label for="eval-note">振り返りメモ（任意）</label><input id="eval-note" type="text" class="input" placeholder="例：今週は自然にできた" /></div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button type="submit" class="btn btn-primary btn-sm">今日の自己評価を保存</button>
+                ${!r.archived ? `<button type="button" id="review-open-grad-btn" class="btn btn-secondary btn-sm">卒業チェックを行う</button>` : ''}
+              </div>
+            </form>
+            ${(() => {
+              const latestAuto = latestScore(r.automaticityHistory);
+              const latestBurd = latestScore(r.burdenHistory);
+              const latestStab = latestScore(r.anchorStabilityHistory);
+              const needsReview = (latestBurd !== null && latestBurd <= 2) || (latestStab !== null && latestStab <= 2);
+              const readyToGrad = !r.archived && latestAuto !== null && latestAuto >= 4 && latestBurd !== null && latestBurd >= 4;
+              let hints = '';
+              if (needsReview) {
+                hints += `<div id="review-action-hint" class="review-action-hint is-amber"><span>負担感またはアンカー安定性が低めのようです。仕組みを少し軽くしてみませんか？</span><button type="button" id="review-hint-adjust-btn" class="btn btn-amber btn-sm">このレシピを見直す</button></div>`;
+              }
+              if (readyToGrad) {
+                hints += `<div ${needsReview ? '' : 'id="review-action-hint" '}class="review-action-hint"><span>自然にできていて負担も少ないようです。自分のタイミングで卒業チェックを行えます。</span><button type="button" id="review-hint-grad-btn" class="btn btn-primary btn-sm">卒業チェックを行う</button></div>`;
+              }
+              return hints;
+            })()}
+            ${renderLineChart('自動性の推移', r.automaticityHistory, '#0f766e', 'auto')}
+            ${renderLineChart('負担感の推移（高いほど楽）', r.burdenHistory, '#2563eb', 'burd')}
+            ${renderLineChart('アンカー安定性の推移', r.anchorStabilityHistory, '#d97706', 'stab')}
+          `;
+
+          document.getElementById('review-detail-body').querySelectorAll('.scale-row').forEach((row) => {
+            const kind = row.getAttribute('data-scale-kind');
+            const map = kind === 'auto' ? AUTO_SCALE : kind === 'burd' ? BURDEN_SCALE : STABILITY_SCALE;
+            row.addEventListener('click', (e) => {
+              const btn = e.target.closest('.scale-btn');
+              if (!btn) return;
+              const clicked = Number(btn.getAttribute('data-scale-val'));
+              const inp = document.getElementById(`eval-${kind}`);
+              const v = Number(inp.value) === clicked ? 0 : clicked;
+              inp.value = String(v);
+              row.querySelectorAll('.scale-btn').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-scale-val')) === v)));
+              document.getElementById(`desc-${kind}`).textContent = v ? `${v}：${map[v]}` : '未選択（記録する項目だけタップ）';
+            });
+          });
+
+          document.getElementById('eval-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const av = Number(document.getElementById('eval-auto').value);
+            const bv = Number(document.getElementById('eval-burd').value);
+            const sv = Number(document.getElementById('eval-stab').value);
+            const note = document.getElementById('eval-note').value.trim();
+            if (!av && !bv && !sv) { showToast('1つ以上の項目を選択してください'); return; }
+            const dKey = getLogicalDate(0).key;
+            if (av >= 1 && av <= 5) upsertRating(r.automaticityHistory, dKey, av, note);
+            if (bv >= 1 && bv <= 5) upsertRating(r.burdenHistory, dKey, bv, note);
+            if (sv >= 1 && sv <= 5) upsertRating(r.anchorStabilityHistory, dKey, sv, note);
+            saveState(); renderReview();
+            showToast('自己評価を保存しました（同日は上書き更新）');
+          });
+
+          const gBtn = document.getElementById('review-open-grad-btn');
+          if (gBtn) gBtn.addEventListener('click', () => openGradModal(r));
+          const hAdjBtn = document.getElementById('review-hint-adjust-btn');
+          if (hAdjBtn) hAdjBtn.addEventListener('click', () => openAdjustModal(r, hAdjBtn));
+          const hGradBtn = document.getElementById('review-hint-grad-btn');
+          if (hGradBtn) hGradBtn.addEventListener('click', () => openGradModal(r));
+          document.getElementById('review-detail-body').querySelectorAll('[data-delete-latest]').forEach((delBtn) => {
+            delBtn.addEventListener('click', () => {
+              const kind = delBtn.getAttribute('data-delete-latest');
+              const arr = kind === 'auto' ? r.automaticityHistory : kind === 'burd' ? r.burdenHistory : r.anchorStabilityHistory;
+              if (!Array.isArray(arr) || arr.length === 0) return;
+              const removed = arr.pop();
+              saveState(); renderReview();
+              showToast(`${removed.date} の評価（${removed.score}）を取り消しました`, () => {
+                arr.push(removed);
+                arr.sort((a, b) => a.date.localeCompare(b.date));
+                saveState(); renderReview();
+              });
+            });
+          });
+        }
+
+        // All revision history
+        const revRows = [];
+        state.recipes.forEach((r) => {
+          (r.revisionHistory || r.history || []).forEach((h) => {
+            revRows.push({ date: h.date, title: r.behavior, summary: h.summary });
+          });
+        });
+        revRows.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        document.getElementById('review-all-revisions').innerHTML = revRows.length === 0
+          ? '<p class="field-hint" style="margin:0;">まだ見直し履歴はありません。</p>'
+          : `<ul style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:6px;">${revRows.slice(0, 30).map((x) => `<li><strong>${escapeHtml(x.date)}</strong> [${escapeHtml(x.title)}] ${escapeHtml(x.summary)}</li>`).join('')}</ul>`;
+      }
+
+      document.getElementById('review-recipe-select').addEventListener('change', (e) => {
+        selectedReviewId = e.target.value; renderReview();
+      });
+
+      // Archive / Graduated Habits View
+      function renderArchive(archivedRecipes, today) {
+        const container = document.getElementById('archive-container');
+        if (archivedRecipes.length === 0) {
+          container.innerHTML = `<div class="card" style="text-align:center; color:var(--mute); font-size:14px;">卒業した習慣はまだありません。各レシピの詳細または「成長・振り返り」から卒業チェックを行えます。</div>`;
+          return;
+        }
+        container.innerHTML = archivedRecipes.map((r) => {
+          const st = calcStats(r.logs, today.key);
+          const gradDate = r.graduatedAt ? r.graduatedAt.slice(0, 10) : '未記録';
+          const gradAuto = r.graduationReview && r.graduationReview.automaticity ? `${r.graduationReview.automaticity}/5` : (latestScore(r.automaticityHistory) ? `${latestScore(r.automaticityHistory)}/5` : '未評価');
+          const gradBurd = r.graduationReview && r.graduationReview.burden ? `${r.graduationReview.burden}/5` : (latestScore(r.burdenHistory) ? `${latestScore(r.burdenHistory)}/5` : '未評価');
+          const maintList = (r.maintenanceHistory || []).slice(-3).reverse();
+          const pastGrads = Array.isArray(r.graduationHistory) ? r.graduationHistory : [];
+          return `
+            <article class="card">
+              <div class="card-top">
+                <div style="flex:1;">
+                  <div class="tag-row">
+                    <span class="tag teal">卒業済み（${escapeHtml(gradDate)}）</span>
+                    ${catTagHtml(r)}
+                    ${state.hideStreaks ? '' : `<span class="tag">累計 ${st.total}回</span>`}
+                    <span class="tag">卒業時 自動性:${gradAuto} / 負担感:${gradBurd}</span>
+                  </div>
+                  <p class="recipe-text">${escapeHtml(formatRecipeSentence(r))}</p>
+                  ${r.graduationReview && r.graduationReview.comment ? `<p class="recipe-purpose">卒業コメント：${escapeHtml(r.graduationReview.comment)}</p>` : ''}
+                  ${pastGrads.length > 0 ? `<details style="margin-top:6px; font-size:12.5px; color:var(--mute);"><summary style="cursor:pointer;">過去の卒業履歴（${pastGrads.length}回）</summary><ul style="margin:4px 0 0; padding-left:18px;">${pastGrads.slice().reverse().map((g) => `<li>${escapeHtml((g.graduatedAt || '').slice(0, 10))}${g.review && g.review.comment ? `：${escapeHtml(g.review.comment)}` : ''}</li>`).join('')}</ul></details>` : ''}
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" data-action="unarchive" data-id="${escapeHtml(r.id)}" class="btn btn-secondary btn-sm">現役に戻す</button>
+                  <button type="button" data-action="ask-delete" data-id="${escapeHtml(r.id)}" class="btn-icon" aria-label="削除">${svgIcon('trash', 18)}</button>
+                </div>
+              </div>
+              <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+                <p style="margin:0 0 6px; font-size:12.5px; font-weight:700; color:var(--ink2);">月1回程度の維持チェック（任意）</p>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  ${Object.entries(MAINT_LABELS).map(([k, lbl]) => `<button type="button" data-action="maint-check" data-id="${escapeHtml(r.id)}" data-status="${k}" class="chip">${escapeHtml(lbl)}</button>`).join('')}
+                </div>
+                ${maintList.length > 0 ? `<ul style="margin:8px 0 0; padding-left:18px; font-size:12.5px; color:var(--mute);">${maintList.map((m) => `<li>${escapeHtml(m.date)}：${escapeHtml(MAINT_LABELS[m.status] || m.status)}</li>`).join('')}</ul>` : ''}
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // Graduation Modal
+      const gradModal = document.getElementById('grad-modal');
+      function updateGradResultText() {
+        const count = ['grad-c1', 'grad-c2', 'grad-c3', 'grad-c4', 'grad-c5'].filter((id) => document.getElementById(id).checked).length;
+        const msg = count >= 4
+          ? `チェック ${count}/5：自然に定着している感覚が強いようです。卒業する準備ができています。`
+          : count >= 2
+            ? `チェック ${count}/5：順調に育っています。卒業するか、もう少し継続するかは自由にお選びください。`
+            : `チェック ${count}/5：まだ意識や負担が残っているかもしれません。もう少し継続するか見直しても大丈夫です。`;
+        document.getElementById('grad-check-result').textContent = msg;
+      }
+      ['grad-c1', 'grad-c2', 'grad-c3', 'grad-c4', 'grad-c5'].forEach((id) => document.getElementById(id).addEventListener('change', updateGradResultText));
+
+      function openGradModal(recipe) {
+        lastFocusedBeforeModal = document.activeElement;
+        document.getElementById('grad-id').value = recipe.id;
+        document.getElementById('grad-recipe-summary').textContent = formatRecipeSentence(recipe);
+        const st = calcStats(recipe.logs, getLogicalDate(0).key, recipe);
+        const la = latestScore(recipe.automaticityHistory);
+        const lb = latestScore(recipe.burdenHistory);
+        const ls = latestScore(recipe.anchorStabilityHistory);
+        document.getElementById('grad-ref-stats').textContent =
+          `参考値：直近30日 ${st.done30} / ${st.eligible30}日 ｜ 自動性 ${la ? la + '/5' : '未評価'} ｜ 負担感 ${lb ? lb + '/5' : '未評価'} ｜ アンカー安定性 ${ls ? ls + '/5' : '未評価'}`;
+        ['grad-c1', 'grad-c2', 'grad-c3', 'grad-c4', 'grad-c5'].forEach((id) => { document.getElementById(id).checked = false; });
+        document.getElementById('grad-comment').value = '';
+        updateGradResultText();
+        gradModal.classList.remove('hidden');
+        document.getElementById('close-grad-x').focus();
+      }
+      function closeGradModal() {
+        gradModal.classList.add('hidden');
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') lastFocusedBeforeModal.focus();
+      }
+      document.getElementById('close-grad-x').addEventListener('click', closeGradModal);
+      document.getElementById('grad-continue-btn').addEventListener('click', closeGradModal);
+      document.getElementById('grad-revise-btn').addEventListener('click', () => {
+        const r = state.recipes.find((x) => x.id === document.getElementById('grad-id').value);
+        closeGradModal();
+        if (r) openAdjustModal(r);
+      });
+      document.getElementById('grad-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const r = state.recipes.find((x) => x.id === document.getElementById('grad-id').value);
+        if (!r) return;
+        const snap = {
+          archived: Boolean(r.archived),
+          graduatedAt: r.graduatedAt,
+          graduationReview: r.graduationReview ? JSON.parse(JSON.stringify(r.graduationReview)) : null,
+          graduationHistory: JSON.parse(JSON.stringify(r.graduationHistory || [])),
+          paused: Boolean(r.paused),
+          pausePeriods: JSON.parse(JSON.stringify(r.pausePeriods || []))
+        };
+        const todayKey = getLogicalDate(0).key;
+        if (r.paused) {
+          closePausePeriod(r, todayKey);
+          r.paused = false;
+        }
+        if (r.graduatedAt) {
+          r.graduationHistory = Array.isArray(r.graduationHistory) ? r.graduationHistory : [];
+          r.graduationHistory.push({ graduatedAt: r.graduatedAt, review: r.graduationReview || null });
+        }
+        r.archived = true;
+        r.graduatedAt = new Date().toISOString();
+        r.graduationReview = {
+          date: todayKey,
+          natural: document.getElementById('grad-c1').checked,
+          linked: document.getElementById('grad-c2').checked,
+          lowBurden: document.getElementById('grad-c3').checked,
+          stable: document.getElementById('grad-c4').checked,
+          wantEnd: document.getElementById('grad-c5').checked,
+          comment: document.getElementById('grad-comment').value.trim(),
+          automaticity: latestScore(r.automaticityHistory),
+          burden: latestScore(r.burdenHistory)
+        };
+        saveState(); closeGradModal(); renderAll();
+        fireConfetti(true); playChime('big');
+        showToast('卒業おめでとうございます！「卒業した習慣」へ移動しました', () => {
+          r.archived = snap.archived;
+          r.graduatedAt = snap.graduatedAt;
+          r.graduationReview = snap.graduationReview;
+          r.graduationHistory = snap.graduationHistory;
+          r.paused = snap.paused;
+          r.pausePeriods = snap.pausePeriods;
+          saveState(); renderAll();
+        });
+      });
+
+      // Builder anchor examples
+      function renderBuilderAnchorExamples() {
+        const type = document.getElementById('input-anchor-type').value;
+        const info = ANCHOR_TYPES[type] || ANCHOR_TYPES.action;
+        document.getElementById('anchor-example-chips').innerHTML = info.examples.map((ex) =>
+          `<button type="button" class="chip" data-anchor-ex="${escapeHtml(ex)}">${escapeHtml(ex)}</button>`
+        ).join('');
+        const hintEl = document.getElementById('builder-anchor-hint');
+        const showHint = type === 'time' || type === 'situation' || type === 'location';
+        hintEl.textContent = showHint ? ANCHOR_HINT_TEXT : '';
+        hintEl.classList.toggle('hidden', !showHint);
+      }
+      document.getElementById('input-anchor-type').addEventListener('change', renderBuilderAnchorExamples);
+      document.getElementById('anchor-example-chips').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-anchor-ex]');
+        if (!b) return;
+        document.getElementById('input-anchor').value = b.getAttribute('data-anchor-ex');
+        updateLivePreview();
+      });
+
+      // Behavior shrink hint (only when explicitly marked difficult or clearly large)
+      function updateBehaviorHint() {
+        const lowNo = document.getElementById('chk-beh-low').value === 'false';
+        const prepNo = document.getElementById('chk-beh-prep').value === 'false';
+        const text = document.getElementById('input-behavior').value;
+        const looksLarge = /(?:\d{2,}\s*分|\d+\s*時間|\d+\s*km)/i.test(text);
+        document.getElementById('shrink-suggestion-box').classList.toggle('hidden', !looksLarge && !lowNo && !prepNo);
+      }
+      ['chk-beh-low', 'chk-beh-prep'].forEach((id) => document.getElementById(id).addEventListener('change', updateBehaviorHint));
+      document.getElementById('input-behavior').addEventListener('input', updateBehaviorHint);
+
+      const inputTiming = document.getElementById('input-timing');
+      const inputCategory = document.getElementById('input-category');
+      const inputCategoryNew = document.getElementById('input-category-new');
+      const inputAnchorType = document.getElementById('input-anchor-type');
+      const inputPurpose = document.getElementById('input-purpose');
+      const inputAnchor = document.getElementById('input-anchor');
+      const inputBehavior = document.getElementById('input-behavior');
+      const inputCelebration = document.getElementById('input-celebration');
+
+      inputCategory.addEventListener('change', () => { toggleNewCatInput(); if (inputCategory.value === '__new__') inputCategoryNew.focus(); });
+
+      function updateLivePreview() {
+        const a = inputAnchor.value.trim() || '[① アンカー]';
+        const b = inputBehavior.value.trim() || '[② 小さな行動]';
+        const c = inputCelebration.value.trim();
+        document.getElementById('live-preview-text').innerHTML = `「<span class="recipe-anchor">${escapeHtml(a)}</span>、<span class="recipe-behavior">${escapeHtml(b)}</span>${c ? `。そのあと、<span class="recipe-celebration">${escapeHtml(c)}</span>。` : '。'}」`;
+      }
+      [inputAnchor, inputBehavior, inputCelebration].forEach((el) => el.addEventListener('input', updateLivePreview));
+
+      document.querySelectorAll('.seed-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tpl = SEED_TEMPLATES[btn.getAttribute('data-seed')];
+          if (!tpl) return;
+          inputTiming.value = tpl.timing;
+          inputCategory.value = getCategory(tpl.categoryId) ? tpl.categoryId : '';
+          toggleNewCatInput();
+          inputAnchorType.value = tpl.anchorType || 'action';
+          renderBuilderAnchorExamples();
+          inputPurpose.value = tpl.purpose || '';
+          inputAnchor.value = tpl.anchor;
+          inputBehavior.value = tpl.behavior;
+          inputCelebration.value = tpl.celebration;
+          ['chk-beh-low', 'chk-beh-prep', 'chk-beh-img'].forEach((id) => { document.getElementById(id).value = ''; });
+          updateBehaviorHint();
+          updateLivePreview();
+          showToast('テンプレートを入力しました。お好みに調整できます');
+        });
+      });
+
+      document.querySelectorAll('.preset-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetEl = document.getElementById(btn.getAttribute('data-preset-target'));
+          if (!targetEl) return;
+          targetEl.value = btn.getAttribute('data-preset-val');
+          updateLivePreview();
+          updateBehaviorHint();
+        });
+      });
+
+      document.getElementById('copy-preview-btn').addEventListener('click', () => {
+        copyText(formatRecipeSentence({ anchor: inputAnchor.value.trim() || '[① アンカー]', behavior: inputBehavior.value.trim() || '[② 小さな行動]', celebration: inputCelebration.value.trim() }));
+      });
+
+      document.getElementById('builder-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const anchor = inputAnchor.value.trim();
+        const behavior = inputBehavior.value.trim();
+        if (!anchor || !behavior) return;
+        let categoryId = inputCategory.value;
+        if (categoryId === '__new__') { const created = addCategory(inputCategoryNew.value); categoryId = created ? created.id : ''; }
+        else if (!getCategory(categoryId)) categoryId = '';
+
+        const anchorChecks = {
+          frequent: triToVal('chk-anchor-freq'),
+          recognizable: triToVal('chk-anchor-recog'),
+          environment: triToVal('chk-anchor-env')
+        };
+        state.recipes.push({
+          id: 'recipe-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+          isSample: false, rehearsed: false, archived: false, paused: false,
+          pausePeriods: [], anchorChecks, graduationDismissed: false,
+          timing: inputTiming.value,
+          anchorType: inputAnchorType.value || 'action',
+          purpose: inputPurpose.value.trim(),
+          categoryId, anchor, behavior,
+          celebration: inputCelebration.value.trim(),
+          memo: '',
+          automaticityHistory: [], burdenHistory: [], anchorStabilityHistory: [],
+          graduatedAt: null, graduationReview: null, graduationHistory: [], maintenanceHistory: [],
+          history: [], revisionHistory: [], logs: {}
+        });
+        const keepTiming = inputTiming.value;
+        delete state.collapsedGroups['time:' + keepTiming];
+        delete state.collapsedGroups['cat:' + categoryId];
+        saveState();
+        document.getElementById('builder-form').reset();
+        syncCategorySelects(); inputTiming.value = keepTiming; inputCategory.value = categoryId;
+        inputAnchorType.value = 'action'; renderBuilderAnchorExamples(); updateBehaviorHint(); updateLivePreview();
+        clearFilters(); renderAll(); switchTab('tracker');
+        showToast('新しいレシピを追加しました');
+      });
+
+      // Celebrations
+      function celebrateOutcome(recipe, stats, todayKey) {
+        if (state.effectsLevel === 'off') {
+          delete inlineBannerById[recipe.id];
+          lastCompletedId = null;
+          playChime('normal');
+          return;
+        }
+        const activeNonPaused = state.recipes.filter((r) => !r.archived && !r.paused && !r.isSample);
+        const den = activeNonPaused.length > 0 ? activeNonPaused : state.recipes.filter((r) => !r.archived && !r.paused);
+        const allDoneToday = den.length > 0 && den.every((r) => r.logs && r.logs[todayKey] === 'done');
+        let text = PRAISE_PHRASES[Math.floor(Math.random() * PRAISE_PHRASES.length)];
+        let isBig = false, soundType = 'normal';
+        if (isMilestoneCount(stats.total)) { text = `節目達成：累計 ${stats.total}回`; isBig = true; soundType = 'big'; }
+        else if (allDoneToday && den.length > 1) { text = `今日の全レシピ（${den.length}件）を達成しました！`; isBig = true; soundType = 'big'; }
+        inlineBannerById[recipe.id] = { type: 'praise', text };
+        if (state.effectsLevel === 'subtle') {
+          lastCompletedId = null;
+          showToast(text);
+        } else {
+          lastCompletedId = recipe.id;
+          fireConfetti(isBig);
+        }
+        playChime(soundType);
+      }
+
+      function handleCardAction(e) {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        const id = btn.getAttribute('data-id');
+        const focusId = btn.getAttribute('data-focus-id');
+        const today = getLogicalDate(0);
+
+        if (action === 'go-builder') { switchTab('builder'); return; }
+        if (action === 'clear-filters') { clearFilters(); renderAll(); return; }
+        if (action === 'toggle-group') {
+          const key = btn.getAttribute('data-group');
+          if (state.collapsedGroups[key]) delete state.collapsedGroups[key]; else state.collapsedGroups[key] = true;
+          saveState(); renderAll(focusId); return;
+        }
+        if (action === 'load-sample') {
+          const sample = createSampleRecipe();
+          if (!getCategory(sample.categoryId)) sample.categoryId = '';
+          state.recipes.push(sample); state.sampleCleanupDismissed = false; saveState(); renderAll(); return;
+        }
+
+        const recipe = state.recipes.find((r) => r.id === id);
+        if (!recipe && action !== 'cancel-delete' && action !== 'cancel-miss') return;
+
+        if (action === 'toggle-expand') { expandedCardIds[id] = !expandedCardIds[id]; openDayMenu = null; renderAll(focusId); }
+        else if (action === 'rehearse-now') {
+          recipe.rehearsed = true;
+          inlineBannerById[recipe.id] = { type: 'praise', text: 'リハーサル完了！本番のアンカーが来たら同じように試しましょう' };
+          saveState(); fireConfetti(false); playChime('normal'); renderAll(focusId);
+        } else if (action === 'done-today') {
+          recipe.logs = recipe.logs || {}; recipe.logs[today.key] = 'done'; recipe.rehearsed = true; pendingOverwriteMissId = null;
+          celebrateOutcome(recipe, calcStats(recipe.logs, today.key, recipe), today.key);
+          saveState(); renderAll();
+        } else if (action === 'undo-today') {
+          const prevBanner = inlineBannerById[recipe.id];
+          if (recipe.logs) delete recipe.logs[today.key];
+          delete inlineBannerById[recipe.id];
+          saveState(); renderAll();
+          showToast('今日の達成を取り消しました', () => {
+            recipe.logs = recipe.logs || {}; recipe.logs[today.key] = 'done';
+            if (prevBanner) inlineBannerById[recipe.id] = prevBanner;
+            saveState(); renderAll();
+          });
+        } else if (action === 'miss-today') {
+          recipe.logs = recipe.logs || {};
+          if (recipe.logs[today.key] === 'done') { pendingOverwriteMissId = recipe.id; renderAll(focusId); return; }
+          recipe.logs[today.key] = 'miss';
+          inlineBannerById[recipe.id] = { type: 'miss', text: '今日は見送りとして記録しました。必要なら原因を選んで見直せます。' };
+          saveState(); renderAll(focusId);
+        } else if (action === 'confirm-miss') {
+          recipe.logs[today.key] = 'miss'; pendingOverwriteMissId = null;
+          inlineBannerById[recipe.id] = { type: 'miss', text: '見送りに変更しました。必要なら原因を選んで見直せます。' };
+          saveState(); renderAll(focusId);
+        } else if (action === 'cancel-miss') { pendingOverwriteMissId = null; renderAll(); }
+        else if (action === 'open-day-menu') {
+          const dayKey = btn.getAttribute('data-day');
+          openDayMenu = (openDayMenu && openDayMenu.id === id && openDayMenu.dayKey === dayKey) ? null : { id, dayKey };
+          renderAll(focusId);
+        } else if (action === 'set-day') {
+          const dayKey = btn.getAttribute('data-day'), val = btn.getAttribute('data-val');
+          recipe.logs = recipe.logs || {}; const prevVal = recipe.logs[dayKey];
+          if (val === 'clear') delete recipe.logs[dayKey]; else recipe.logs[dayKey] = val;
+          openDayMenu = null; saveState(); renderAll(focusId);
+          showToast(`${dayKey} の記録を更新しました`, () => {
+            if (prevVal === undefined) delete recipe.logs[dayKey]; else recipe.logs[dayKey] = prevVal;
+            saveState(); renderAll();
+          });
+        } else if (action === 'copy') copyText(formatRecipeSentence(recipe));
+        else if (action === 'duplicate') {
+          const copy = JSON.parse(JSON.stringify(recipe));
+          copy.id = 'recipe-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+          copy.isSample = false; copy.archived = false; copy.graduatedAt = null; copy.graduationReview = null; copy.graduationHistory = [];
+          copy.logs = {}; copy.rehearsed = false; copy.behavior = copy.behavior + '（複製）';
+          const idx = state.recipes.indexOf(recipe);
+          state.recipes.splice(idx + 1, 0, copy);
+          saveState(); renderAll(); showToast('レシピを複製しました');
+        } else if (action === 'adjust') openAdjustModal(recipe, btn);
+        else if (action === 'open-review') { selectedReviewId = recipe.id; switchTab('review'); }
+        else if (action === 'open-grad') openGradModal(recipe);
+        else if (action === 'maint-check') {
+          const st = btn.getAttribute('data-status');
+          recipe.maintenanceHistory = recipe.maintenanceHistory || [];
+          recipe.maintenanceHistory.push({ date: today.key, status: st, note: '' });
+          saveState(); renderAll();
+          showToast(`維持状況「${MAINT_LABELS[st]}」を記録しました`);
+        } else if (action === 'unarchive') {
+          recipe.archived = false; saveState(); renderAll();
+          showToast('過去の履歴を保持したまま現役に戻しました');
+        } else if (action === 'ask-delete') { pendingDeleteId = id; renderAll(); }
+        else if (action === 'cancel-delete') { pendingDeleteId = null; renderAll(); }
+        else if (action === 'confirm-delete') {
+          const idx = state.recipes.findIndex((r) => r.id === id);
+          if (idx !== -1) {
+            const deleted = state.recipes.splice(idx, 1)[0]; pendingDeleteId = null; saveState(); renderAll();
+            showToast('レシピを削除しました', () => { state.recipes.splice(idx, 0, deleted); saveState(); renderAll(); });
+          }
+        }
+      }
+
+      document.getElementById('recipes-container').addEventListener('click', handleCardAction);
+      document.getElementById('archive-container').addEventListener('click', handleCardAction);
+
+      // Adjust Modal (9 causes)
+      const adjustModal = document.getElementById('adjust-modal');
+      const adjustCauseGrid = document.getElementById('adjust-cause-grid');
+      adjustCauseGrid.innerHTML = CAUSES.map((c) =>
+        `<button type="button" class="cause-btn" data-cause="${c.key}" aria-pressed="false">${escapeHtml(c.label)}</button>`
+      ).join('');
+
+      function renderAdjustAnchorExamples() {
+        const type = document.getElementById('adjust-anchor-type').value;
+        const info = ANCHOR_TYPES[type] || ANCHOR_TYPES.action;
+        document.getElementById('adjust-anchor-examples').textContent = `例：${info.examples.join(' ／ ')}`;
+        const hintEl = document.getElementById('adjust-anchor-hint');
+        const showHint = type === 'time' || type === 'situation' || type === 'location';
+        hintEl.textContent = showHint ? ANCHOR_HINT_TEXT : '';
+        hintEl.classList.toggle('hidden', !showHint);
+      }
+      document.getElementById('adjust-anchor-type').addEventListener('change', renderAdjustAnchorExamples);
+
+      function openAdjustModal(recipe, triggerEl) {
+        lastFocusedBeforeModal = triggerEl || document.activeElement;
+        document.getElementById('adjust-id').value = recipe.id;
+        document.getElementById('adjust-cause').value = '';
+        document.getElementById('adjust-cause-action').value = '';
+        document.getElementById('adjust-timing').value = recipe.timing || 'anytime';
+        document.getElementById('adjust-category').value = getCategory(recipe.categoryId) ? recipe.categoryId : '';
+        document.getElementById('adjust-paused').checked = Boolean(recipe.paused);
+        document.getElementById('adjust-purpose').value = recipe.purpose || '';
+        document.getElementById('adjust-anchor-type').value = recipe.anchorType || 'action';
+        renderAdjustAnchorExamples();
+        const ac = recipe.anchorChecks || defaultAnchorChecks();
+        document.getElementById('adjust-chk-anchor-freq').value = valToTri(ac.frequent);
+        document.getElementById('adjust-chk-anchor-recog').value = valToTri(ac.recognizable);
+        document.getElementById('adjust-chk-anchor-env').value = valToTri(ac.environment);
+        document.getElementById('adjust-anchor').value = recipe.anchor;
+        document.getElementById('adjust-behavior').value = recipe.behavior;
+        document.getElementById('adjust-celebration').value = recipe.celebration || '';
+        document.getElementById('adjust-memo').value = recipe.memo || '';
+        document.getElementById('adjust-log-note').value = '';
+        adjustCauseGrid.querySelectorAll('.cause-btn').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+        document.getElementById('cause-hint-box').classList.add('hidden');
+
+        const revs = recipe.revisionHistory || recipe.history || [];
+        document.getElementById('adjust-history-wrap').classList.toggle('hidden', revs.length === 0);
+        document.getElementById('adjust-history-list').innerHTML = revs.slice().reverse().map((h) => `<li><strong>${escapeHtml(h.date)}</strong>：${escapeHtml(h.summary)}</li>`).join('');
+        adjustModal.classList.remove('hidden');
+        document.getElementById('close-adjust-x').focus();
+      }
+      function closeAdjustModal() {
+        adjustModal.classList.add('hidden');
+        if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') lastFocusedBeforeModal.focus();
+      }
+
+      adjustCauseGrid.addEventListener('click', (e) => {
+        const b = e.target.closest('.cause-btn');
+        if (!b) return;
+        const cObj = CAUSES.find((c) => c.key === b.getAttribute('data-cause'));
+        if (!cObj) return;
+        adjustCauseGrid.querySelectorAll('.cause-btn').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        document.getElementById('adjust-cause').value = cObj.key;
+        document.getElementById('cause-hint-text').textContent = `改善案：${cObj.action}`;
+        document.getElementById('cause-hint-sub').textContent = cObj.detail;
+        document.getElementById('cause-hint-box').classList.remove('hidden');
+      });
+
+      document.getElementById('cause-adopt-btn').addEventListener('click', () => {
+        const cObj = CAUSES.find((c) => c.key === document.getElementById('adjust-cause').value);
+        if (!cObj) return;
+        document.getElementById('adjust-cause-action').value = 'adopted';
+        document.getElementById('adjust-log-note').value = `原因:${cObj.label} → 改善案「${cObj.action}」を採用`;
+        if (cObj.key === 'physical') {
+          const el = document.getElementById('adjust-paused');
+          el.focus();
+          el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } else if (cObj.key === 'no_time') {
+          document.getElementById('adjust-timing').focus();
+        } else if (cObj.key === 'unstable_anchor') {
+          document.getElementById('adjust-anchor-type').focus();
+        } else if (cObj.key === 'too_big') {
+          document.getElementById('adjust-behavior').focus();
+        }
+        showToast('改善案をメモ欄に記入し、関連項目へ移動しました');
+      });
+      document.getElementById('cause-manual-btn').addEventListener('click', () => {
+        document.getElementById('adjust-cause-action').value = 'manual';
+        document.getElementById('adjust-behavior').focus();
+      });
+      document.getElementById('cause-defer-btn').addEventListener('click', () => {
+        document.getElementById('adjust-cause-action').value = 'deferred';
+        document.getElementById('cause-hint-box').classList.add('hidden');
+        showToast('今回は保留にしました');
+      });
+
+      document.getElementById('close-adjust-x').addEventListener('click', closeAdjustModal);
+      document.getElementById('cancel-adjust-btn').addEventListener('click', closeAdjustModal);
+      adjustModal.addEventListener('click', (e) => { if (e.target === adjustModal) closeAdjustModal(); });
+
+      document.getElementById('adjust-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const r = state.recipes.find((x) => x.id === document.getElementById('adjust-id').value);
+        if (!r) return;
+        const newTiming = document.getElementById('adjust-timing').value;
+        const newCategory = getCategory(document.getElementById('adjust-category').value) ? document.getElementById('adjust-category').value : '';
+        const newPaused = document.getElementById('adjust-paused').checked;
+        const newPurpose = document.getElementById('adjust-purpose').value.trim();
+        const newAnchorType = document.getElementById('adjust-anchor-type').value;
+        const newAnchor = document.getElementById('adjust-anchor').value.trim();
+        const newBehavior = document.getElementById('adjust-behavior').value.trim();
+        const newCelebration = document.getElementById('adjust-celebration').value.trim();
+        const newMemo = document.getElementById('adjust-memo').value.trim();
+        const logNote = document.getElementById('adjust-log-note').value.trim();
+
+        const changes = [];
+        if (r.anchor !== newAnchor) changes.push('アンカー変更');
+        if (r.anchorType !== newAnchorType) changes.push('アンカー種類変更');
+        if (r.behavior !== newBehavior) changes.push(`行動を「${newBehavior}」へ調整`);
+        if (r.celebration !== newCelebration) changes.push('祝福変更');
+        if (r.timing !== newTiming) changes.push('時間帯変更');
+        if ((r.categoryId || '') !== newCategory) changes.push('カテゴリ変更');
+        const todayKey = getLogicalDate(0).key;
+        const wasPaused = Boolean(r.paused);
+        if (wasPaused !== newPaused) {
+          if (newPaused) openPausePeriod(r, todayKey);
+          else closePausePeriod(r, todayKey);
+          changes.push(newPaused ? '休止' : '再開');
+        }
+        const newAnchorChecks = {
+          frequent: triToVal('adjust-chk-anchor-freq'),
+          recognizable: triToVal('adjust-chk-anchor-recog'),
+          environment: triToVal('adjust-chk-anchor-env')
+        };
+        if (logNote) changes.push(logNote);
+
+        if (changes.length > 0) {
+          const entry = { date: todayKey, summary: changes.join('／') };
+          r.revisionHistory = r.revisionHistory || r.history || [];
+          r.revisionHistory.push(entry);
+          r.history = r.revisionHistory.slice();
+        }
+        r.isSample = false; r.timing = newTiming; r.categoryId = newCategory; r.paused = newPaused;
+        r.anchorChecks = newAnchorChecks;
+        r.purpose = newPurpose; r.anchorType = newAnchorType; r.anchor = newAnchor;
+        r.behavior = newBehavior; r.celebration = newCelebration; r.memo = newMemo;
+        delete inlineBannerById[r.id];
+        saveState(); renderAll(); closeAdjustModal(); showToast('レシピの微調整を保存しました');
+      });
+
+      // Tabs, Segments & Global Popover / Escape
+      document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
+      document.querySelectorAll('[data-review-seg]').forEach((btn) => btn.addEventListener('click', () => setReviewSeg(btn.getAttribute('data-review-seg'))));
+      document.querySelectorAll('[data-manage-seg]').forEach((btn) => btn.addEventListener('click', () => setManageSeg(btn.getAttribute('data-manage-seg'))));
+      document.addEventListener('click', (e) => { if (openDayMenu && !e.target.closest('.day-cell')) { openDayMenu = null; renderAll(); } });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (openDayMenu) { openDayMenu = null; renderAll(); }
+          if (!adjustModal.classList.contains('hidden')) closeAdjustModal();
+          if (!gradModal.classList.contains('hidden')) closeGradModal();
+          if (!document.getElementById('import-modal').classList.contains('hidden')) document.getElementById('import-modal').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('remove-sample-btn').addEventListener('click', () => {
+        const removed = state.recipes.filter((r) => r.isSample);
+        state.recipes = state.recipes.filter((r) => !r.isSample);
+        state.sampleCleanupDismissed = true; saveState(); renderAll();
+        showToast('サンプル例を削除しました', () => { state.recipes = removed.concat(state.recipes); saveState(); renderAll(); });
+      });
+      document.getElementById('keep-sample-btn').addEventListener('click', () => { state.sampleCleanupDismissed = true; saveState(); renderAll(); });
+      document.getElementById('close-all-done-btn').addEventListener('click', () => { state.allDoneDismissedDate = getLogicalDate(0).key; saveState(); renderAll(); });
+      document.getElementById('close-onboarding-btn').addEventListener('click', () => { state.hideOnboarding = true; saveState(); renderAll(); });
+      document.getElementById('nudge-export-btn').addEventListener('click', exportJson);
+      document.getElementById('nudge-dismiss-btn').addEventListener('click', () => { state.backupNudgeDismissedAt = Date.now(); saveState(); renderAll(); });
+
+      // Export / Import (with confirmation modal & pre-backup)
+      function exportJson() {
+        state.lastBackupAt = Date.now(); saveState();
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `tiny-habits-backup-${getLogicalDate(0).key}.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        renderAll(); showToast('JSONファイルの書き出しを実行しました');
+      }
+      document.getElementById('export-json-btn').addEventListener('click', exportJson);
+      document.getElementById('download-pre-import-btn').addEventListener('click', () => {
+        let raw = null;
+        try { raw = localStorage.getItem(PRE_IMPORT_BACKUP_KEY); } catch (e) {}
+        if (!raw) { showToast('退避データが見つかりませんでした'); renderAll(); return; }
+        const blob = new Blob([raw], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `tiny-habits-pre-import-backup-${getLogicalDate(0).key}.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast('復元前の退避データをダウンロードしました');
+      });
+
+      document.getElementById('import-json-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || typeof parsed !== 'object') { showToast('不正なJSON形式です'); return; }
+            const effRes = resolveEffectsLevel(parsed, state.effectsLevel);
+            if (!effRes.ok) { showToast(`読み込み拒否：${effRes.error}`); return; }
+            const cutoffRes = validateCutoffHour(parsed.cutoffHour, state.cutoffHour);
+            if (!cutoffRes.ok) { showToast(`読み込み拒否：${cutoffRes.error}`); return; }
+            const impCutoff = cutoffRes.value;
+            const res = validateRecipesStrict(parsed.recipes, todayKeyWithCutoff(impCutoff));
+            if (!res.ok) { showToast(`読み込み拒否：${res.error}`); return; }
+            pendingImportPayload = { parsed, recipes: res.recipes, effectsLevel: effRes.value };
+            document.getElementById('import-modal-summary').textContent =
+              `レシピ ${res.recipes.length}件（うち卒業 ${res.recipes.filter((r) => r.archived).length}件）を読み込みます。よろしいですか？`;
+            document.getElementById('import-modal').classList.remove('hidden');
+          } catch (err) {
+            showToast('JSONの解析に失敗しました');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('import-cancel-btn').addEventListener('click', () => {
+        pendingImportPayload = null;
+        document.getElementById('import-modal').classList.add('hidden');
+      });
+      document.getElementById('import-confirm-btn').addEventListener('click', () => {
+        if (!pendingImportPayload) return;
+        const prev = JSON.stringify(state);
+        try { localStorage.setItem(PRE_IMPORT_BACKUP_KEY, prev); } catch (e) {}
+        const { parsed, recipes, effectsLevel } = pendingImportPayload;
+        state = normalizeRecipeCategories({
+          schemaVersion: SCHEMA_VERSION, appVersion: APP_VERSION, updatedAt: new Date().toISOString(),
+          initialized: true,
+          cutoffHour: validateCutoffHour(parsed.cutoffHour, state.cutoffHour).value,
+          autoSelectTiming: parsed.autoSelectTiming !== undefined ? Boolean(parsed.autoSelectTiming) : state.autoSelectTiming,
+          soundEnabled: parsed.soundEnabled !== undefined ? Boolean(parsed.soundEnabled) : state.soundEnabled,
+          effectsLevel,
+          hideStreaks: parsed.hideStreaks !== undefined ? Boolean(parsed.hideStreaks) : state.hideStreaks,
+          undoneOnlyTop: Boolean(parsed.undoneOnlyTop),
+          hideOnboarding: Boolean(parsed.hideOnboarding),
+          sampleCleanupDismissed: Boolean(parsed.sampleCleanupDismissed),
+          allDoneDismissedDate: typeof parsed.allDoneDismissedDate === 'string' ? parsed.allDoneDismissedDate : null,
+          lastBackupAt: parsed.lastBackupAt || Date.now(),
+          backupNudgeDismissedAt: parsed.backupNudgeDismissedAt || null,
+          ...readViewPrefs(parsed),
+          recipes
+        });
+        pendingImportPayload = null;
+        document.getElementById('import-modal').classList.add('hidden');
+        clearFilters(); manageSelected.clear(); saveState(); renderAll();
+        showToast('バックアップを復元しました', () => { state = JSON.parse(prev); saveState(); renderAll(); });
+      });
+
+      document.getElementById('export-ics-btn').addEventListener('click', () => {
+        const timeVal = document.getElementById('ics-time-input').value || '21:30';
+        const [hh, mm] = timeVal.split(':');
+        const now = new Date(); const pad = (n) => String(n).padStart(2, '0');
+        const stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+        const ics = [
+          'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tiny Habits Tracker//JP',
+          'BEGIN:VEVENT', `UID:tiny-habits-daily-${Date.now()}@local`, `DTSTAMP:${stamp}`,
+          `DTSTART:${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}T${hh}${mm}00`,
+          'RRULE:FREQ=DAILY', 'SUMMARY:Tiny Habits 1タップ記録', 'DESCRIPTION:今日の小さな習慣を振り返りましょう。',
+          'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Tiny Habits リマインダー', 'END:VALARM',
+          'END:VEVENT', 'END:VCALENDAR'
+        ].join('\r\n');
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'tiny-habits-reminder.ics';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast('毎日のリマインダー（.ics）を作成しました');
+      });
+
+      // Settings listeners
+      document.getElementById('cutoff-hour-select').addEventListener('change', (e) => { state.cutoffHour = Number(e.target.value) || 0; saveState(); renderAll(); });
+      document.getElementById('auto-timing-checkbox').addEventListener('change', (e) => { state.autoSelectTiming = e.target.checked; saveState(); });
+      document.getElementById('effects-level-select').addEventListener('change', (e) => {
+        if (VALID_EFFECTS_LEVELS.includes(e.target.value)) { state.effectsLevel = e.target.value; saveState(); renderAll(); }
+      });
+      document.getElementById('hide-streaks-checkbox').addEventListener('change', (e) => {
+        state.hideStreaks = e.target.checked; saveState(); renderAll();
+      });
+      document.getElementById('show-onboarding-again-btn').addEventListener('click', () => { state.hideOnboarding = false; saveState(); switchTab('tracker'); renderAll(); });
+
+      // Filters / Grouping / Search
+      ['filter-timing', 'filter-category'].forEach((elId) => {
+        document.getElementById(elId).addEventListener('click', (e) => {
+          const b = e.target.closest('button[data-filter]');
+          if (!b) return;
+          if (b.getAttribute('data-filter-kind') === 'timing') currentFilter = b.getAttribute('data-filter');
+          else currentCatFilter = b.getAttribute('data-filter');
+          renderAll(b.getAttribute('data-focus-id'));
+        });
+      });
+      document.querySelectorAll('[data-groupby]').forEach((b) => b.addEventListener('click', () => { state.groupBy = b.getAttribute('data-groupby'); saveState(); renderAll(); }));
+      document.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', () => { statusFilter = b.getAttribute('data-status'); renderAll(); }));
+      document.getElementById('toggle-compact').addEventListener('change', (e) => { state.compactView = e.target.checked; saveState(); renderAll(); });
+      document.getElementById('toggle-undone-only').addEventListener('change', (e) => { state.undoneOnlyTop = e.target.checked; saveState(); renderAll(); });
+      document.getElementById('search-input').addEventListener('input', (e) => { searchQuery = e.target.value.trim(); renderAll(); });
+      document.getElementById('clear-filters-btn').addEventListener('click', () => { clearFilters(); renderAll(); });
+      document.getElementById('expand-all-btn').addEventListener('click', () => { lastGroupKeys.forEach((k) => delete state.collapsedGroups[k]); saveState(); renderAll(); });
+      document.getElementById('collapse-all-btn').addEventListener('click', () => { lastGroupKeys.forEach((k) => state.collapsedGroups[k] = true); saveState(); renderAll(); });
+
+      // Manage tab
+      let manageSelected = new Set(), manageSearch = '', manageCatFilter = 'all';
+      function manageVisible() { return state.recipes.filter((r) => !r.archived && matchesCategory(r, manageCatFilter) && matchesQuery(r, manageSearch)); }
+      function optionsHtml(opts, value) { return opts.map(([v, l]) => `<option value="${escapeHtml(v)}"${v === value ? ' selected' : ''}>${escapeHtml(l)}</option>`).join(''); }
+      function updateBulkBar() {
+        const n = manageSelected.size;
+        document.getElementById('bulk-bar').classList.toggle('hidden', n === 0);
+        document.getElementById('bulk-count').textContent = `${n}件選択中`;
+        document.querySelectorAll('#manage-list .manage-row').forEach((row) => row.classList.toggle('is-selected', manageSelected.has(row.getAttribute('data-row-id'))));
+        const vis = manageVisible(), selCount = vis.filter((r) => manageSelected.has(r.id)).length;
+        const all = document.getElementById('manage-select-all');
+        all.checked = vis.length > 0 && selCount === vis.length;
+        all.indeterminate = selCount > 0 && selCount < vis.length;
+      }
+      function renderManage() {
+        const activeIds = new Set(state.recipes.filter((r) => !r.archived).map((r) => r.id));
+        Array.from(manageSelected).forEach((id) => { if (!activeIds.has(id)) manageSelected.delete(id); });
+        setOptions(document.getElementById('manage-cat-filter'), [['all', 'すべてのカテゴリ']].concat(state.categories.map((c) => [c.id, c.name])).concat([['__none__', '未分類のみ']]), 'all');
+        setOptions(document.getElementById('bulk-category'), [['', 'カテゴリを変更…'], ['__none__', '未分類にする']].concat(state.categories.map((c) => [c.id, c.name])), '');
+        const timingOpts = TIMING_KEYS.map((k) => [k, TIMING_LABELS[k]]);
+        const catOpts = categoryOptions(false);
+        const list = manageVisible();
+        document.getElementById('manage-list').innerHTML = list.length === 0
+          ? `<div class="card" style="text-align:center; color:var(--mute); font-size:14px;">レシピがありません。</div>`
+          : list.map((r, i) => {
+              const id = escapeHtml(r.id), sel = manageSelected.has(r.id), cid = getCategory(r.categoryId) ? r.categoryId : '';
+              return `<div class="manage-row ${sel ? 'is-selected' : ''} ${r.paused ? 'is-paused' : ''}" data-row-id="${id}">
+                <label class="manage-check"><input type="checkbox" data-manage-check data-id="${id}" ${sel ? 'checked' : ''} aria-label="選択：${escapeHtml(r.behavior)}" /></label>
+                <div style="min-width:0;"><div class="manage-title">${escapeHtml(r.behavior)}${r.paused ? ' <span class="tag amber">休止中</span>' : ''}</div><div class="manage-sub">${escapeHtml(r.anchor)}</div></div>
+                <div class="manage-move"><button type="button" class="btn-icon" data-manage-move="up" data-id="${id}" aria-label="上へ" ${i === 0 ? 'disabled' : ''}>${svgIcon('chevronUp', 18)}</button><button type="button" class="btn-icon" data-manage-move="down" data-id="${id}" aria-label="下へ" ${i === list.length - 1 ? 'disabled' : ''}>${svgIcon('chevronDown', 18)}</button></div>
+                <div class="manage-fields"><select class="input manage-select" data-manage-field="timing" data-id="${id}" aria-label="時間帯">${optionsHtml(timingOpts, r.timing || 'anytime')}</select><select class="input manage-select" data-manage-field="category" data-id="${id}" aria-label="カテゴリ">${optionsHtml(catOpts, cid)}</select></div>
+              </div>`;
+            }).join('');
+        updateBulkBar();
+      }
+      document.getElementById('manage-search').addEventListener('input', (e) => { manageSearch = e.target.value.trim(); renderManage(); });
+      document.getElementById('manage-cat-filter').addEventListener('change', (e) => { manageCatFilter = e.target.value; renderManage(); });
+      document.getElementById('manage-select-all').addEventListener('change', (e) => { manageVisible().forEach((r) => e.target.checked ? manageSelected.add(r.id) : manageSelected.delete(r.id)); renderManage(); });
+      document.getElementById('manage-list').addEventListener('change', (e) => {
+        const t = e.target, id = t.getAttribute('data-id');
+        if (t.hasAttribute('data-manage-check')) { if (t.checked) manageSelected.add(id); else manageSelected.delete(id); updateBulkBar(); return; }
+        const r = state.recipes.find((x) => x.id === id); if (!r) return;
+        const field = t.getAttribute('data-manage-field');
+        if (field === 'timing') r.timing = TIMING_LABELS[t.value] ? t.value : 'anytime';
+        else if (field === 'category') r.categoryId = getCategory(t.value) ? t.value : '';
+        saveState(); renderAll(); showToast('レシピを更新しました');
+      });
+      document.getElementById('manage-list').addEventListener('click', (e) => {
+        const mv = e.target.closest('button[data-manage-move]'); if (!mv || mv.disabled) return;
+        const vis = manageVisible(), i = vis.findIndex((r) => r.id === mv.getAttribute('data-id')), j = i + (mv.getAttribute('data-manage-move') === 'up' ? -1 : 1);
+        if (i < 0 || j < 0 || j >= vis.length) return;
+        const a = state.recipes.indexOf(vis[i]), b = state.recipes.indexOf(vis[j]);
+        const tmp = state.recipes[a]; state.recipes[a] = state.recipes[b]; state.recipes[b] = tmp;
+        saveState(); renderAll();
+      });
+      function applyBulk(label, mutate) {
+        const targets = state.recipes.filter((r) => manageSelected.has(r.id)); if (!targets.length) return;
+        const snap = targets.map((r) => ({
+          r, categoryId: r.categoryId, timing: r.timing, paused: r.paused, archived: r.archived,
+          pausePeriods: JSON.parse(JSON.stringify(r.pausePeriods || []))
+        }));
+        targets.forEach(mutate); manageSelected.clear(); saveState(); renderAll();
+        showToast(`${targets.length}件を${label}`, () => {
+          snap.forEach((s) => Object.assign(s.r, {
+            categoryId: s.categoryId, timing: s.timing, paused: s.paused, archived: s.archived,
+            pausePeriods: s.pausePeriods
+          }));
+          saveState(); renderAll();
+        });
+      }
+      document.getElementById('bulk-category').addEventListener('change', (e) => { const v = e.target.value; e.target.value = ''; if (!v) return; const cat = v === '__none__' ? null : getCategory(v); applyBulk(cat ? `「${cat.name}」に変更` : '未分類に変更', (r) => r.categoryId = cat ? cat.id : ''); });
+      document.getElementById('bulk-timing').addEventListener('change', (e) => { const v = e.target.value; e.target.value = ''; if (!TIMING_LABELS[v]) return; applyBulk(`「${TIMING_LABELS[v]}」へ移動`, (r) => r.timing = v); });
+      document.getElementById('bulk-pause').addEventListener('click', () => {
+        const tk = getLogicalDate(0).key;
+        applyBulk('休止にしました', (r) => { r.paused = true; openPausePeriod(r, tk); });
+      });
+      document.getElementById('bulk-resume').addEventListener('click', () => {
+        const tk = getLogicalDate(0).key;
+        applyBulk('再開しました', (r) => { r.paused = false; closePausePeriod(r, tk); });
+      });
+      document.getElementById('bulk-clear').addEventListener('click', () => { manageSelected.clear(); renderManage(); });
+
+      // Category manager
+      function renderCategoryManager() {
+        const ul = document.getElementById('category-list');
+        if (ul.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+        const counts = {}; state.recipes.forEach((r) => { if (r.categoryId) counts[r.categoryId] = (counts[r.categoryId] || 0) + 1; });
+        ul.innerHTML = state.categories.length === 0 ? '<li class="field-hint">カテゴリがありません。</li>' : state.categories.map((c, i) => `
+          <li class="cat-row"><span class="cat-dot cat-c${c.color}"></span><input type="text" class="input" maxlength="20" value="${escapeHtml(c.name)}" data-cat-rename="${escapeHtml(c.id)}" aria-label="カテゴリ名" /><span class="cat-count">${counts[c.id] || 0}件</span><button type="button" class="btn-icon" data-cat-move="up" data-id="${escapeHtml(c.id)}" aria-label="上へ" ${i === 0 ? 'disabled' : ''}>${svgIcon('chevronUp', 18)}</button><button type="button" class="btn-icon" data-cat-move="down" data-id="${escapeHtml(c.id)}" aria-label="下へ" ${i === state.categories.length - 1 ? 'disabled' : ''}>${svgIcon('chevronDown', 18)}</button><button type="button" class="btn-icon" data-cat-delete data-id="${escapeHtml(c.id)}" aria-label="削除">${svgIcon('trash', 18)}</button></li>
+        `).join('');
+      }
+      document.getElementById('category-list').addEventListener('change', (e) => {
+        const input = e.target.closest('input[data-cat-rename]'); if (!input) return;
+        const cat = getCategory(input.getAttribute('data-cat-rename')); if (!cat) return;
+        const nm = input.value.trim().slice(0, 20);
+        if (!nm) { input.value = cat.name; return; }
+        cat.name = nm; saveState(); renderAll(); showToast('カテゴリ名を変更しました');
+      });
+      document.getElementById('category-list').addEventListener('click', (e) => {
+        const mv = e.target.closest('button[data-cat-move]'), del = e.target.closest('button[data-cat-delete]');
+        if (mv && !mv.disabled) {
+          const i = state.categories.findIndex((c) => c.id === mv.getAttribute('data-id')), j = i + (mv.getAttribute('data-cat-move') === 'up' ? -1 : 1);
+          if (i < 0 || j < 0 || j >= state.categories.length) return;
+          const tmp = state.categories[i]; state.categories[i] = state.categories[j]; state.categories[j] = tmp; saveState(); renderAll();
+        } else if (del) {
+          const id = del.getAttribute('data-id'), idx = state.categories.findIndex((c) => c.id === id); if (idx < 0) return;
+          const removed = state.categories.splice(idx, 1)[0], affected = state.recipes.filter((r) => r.categoryId === id);
+          affected.forEach((r) => r.categoryId = ''); saveState(); renderAll();
+          showToast(`カテゴリ「${removed.name}」を削除しました`, () => { state.categories.splice(idx, 0, removed); affected.forEach((r) => r.categoryId = id); saveState(); renderAll(); });
+        }
+      });
+      document.getElementById('cat-add-form').addEventListener('submit', (e) => {
+        e.preventDefault(); const inp = document.getElementById('cat-add-input');
+        const cat = addCategory(inp.value); if (!cat) return;
+        inp.value = ''; saveState(); renderAll(); showToast(`カテゴリ「${cat.name}」を追加しました`);
+      });
+
+      let lastRenderedDateKey = getLogicalDate(0).key;
+      setInterval(() => { const k = getLogicalDate(0).key; if (k !== lastRenderedDateKey) { lastRenderedDateKey = k; renderAll(); } }, 60000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });
+
+      renderBuilderAnchorExamples();
+      updateLivePreview();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
